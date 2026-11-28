@@ -1,6 +1,6 @@
 # Supertext Translation for Craft CMS: public demo (Railway). Build context = repository root:
 #   docker build -f demo/Dockerfile -t supertext-craft-demo .
-FROM mirror.gcr.io/library/php:8.5-apache@sha256:256c25149bca6639f538ece3c5dda90684409227dec546b87ca174950569b8f1
+FROM mirror.gcr.io/library/php:8.6-apache@sha256:17e914da4f48db2a395f3a9e69206cd311b2d8dfdebc802477a31a69a246ecff
 
 ADD --chmod=0755 https://github.com/mlocati/docker-php-extension-installer/releases/download/2.13.2/install-php-extensions /usr/local/bin/
 RUN install-php-extensions pdo_pgsql intl gd zip bcmath opcache \
