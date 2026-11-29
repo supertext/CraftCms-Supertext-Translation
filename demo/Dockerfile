@@ -24,4 +24,5 @@ RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --no-p
 
 ENV CRAFT_ALLOW_ADMIN_CHANGES=true CRAFT_DEV_MODE=false PORT=8080
 EXPOSE 8080
+# nosemgrep: missing-user -- demo image: Apache starts as root to bind the port and runs PHP as www-data
 CMD ["/app/demo/docker/entrypoint.sh"]

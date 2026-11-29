@@ -53,6 +53,7 @@ class ImagesController extends Controller
             $record->save(false);
         }
 
+        // nosemgrep: symfony-non-literal-redirect -- a fixed control panel path; only the status filter is appended, URL-encoded
         return $this->redirect('utilities/supertext-images?checked=1' . ($status !== 'all' ? '&status=' . rawurlencode($status) : ''));
     }
 }
