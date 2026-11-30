@@ -10,14 +10,17 @@ namespace supertext\crafttranslation\api;
 
 /**
  * Supertext's order API for professional (human) translation, the same calls as the WordPress
- * plugins: HTTP Basic with the Supertext account's email and its Order API Key.
+ * plugins: HTTP Basic with the Supertext account's email and its Order API Key. Reference:
+ * https://github.com/supertext/supertext-order-api-documentation
  *
+ *   GET  api/v1/translation/accountcheck     the credential check (JSON true / false; HTTP 200 either way)
  *   GET  api/v1/util/ordertype/{serviceId}   the translation types (BASIC, PREMIUM, CREATIVE …)
  *   POST api/v1/files/files                  upload the document (multipart; DocumentTypeId 1 = original)
  *   POST api/v1/translation/quote            price and delivery options for uploaded documents
  *   POST api/v1.1/translation/order          place the order (one per target language)
  *   GET  api/v1/order/{id}                   the order with its status and files
  *   GET  storage/file/{id}/{name}            download a file (the translation is the "Final" one)
+ *   PUT  api/v1/order/status/{id}/9          mark an order Collected (needed when polling, not with the callback)
  *
  * The API answers in the language of `Accept-Language` (type names, delivery options, errors).
  * Errors come out as SupertextException with a reason Messages::of() translates.
@@ -89,6 +92,25 @@ final class OrderClient
         $region = (string) ($parts[1] ?? '');
 
         return preg_match('/^[A-Za-z]{2}$/', $region) ? $lang . '-' . strtoupper($region) . ',' . $lang . ';q=0.9' : $lang;
+    }
+
+    /** Order status ids. */
+    public const STATUS_DELIVERED = 8;
+    public const STATUS_COLLECTED = 9;
+
+    /**
+     * The credential check (costs nothing): true when Supertext accepts the account email and the
+     * Order API Key. The order types and the quote don't check them; only this and the order do.
+     */
+    public function checkAccount(): bool
+    {
+        return $this->json('GET', 'api/v1/translation/accountcheck', null, 15.0) === true;
+    }
+
+    /** After a polled order was written back: marks it Collected, as Supertext expects. */
+    public function markCollected(int $orderId): void
+    {
+        $this->request('PUT', 'api/v1/order/status/' . $orderId . '/' . self::STATUS_COLLECTED, null);
     }
 
     public function isConfigured(): bool
@@ -167,7 +189,7 @@ final class OrderClient
      *
      * @param list<int> $documentIds
      * @param list<string> $targetLanguages
-     * @return array{currency: string, symbol: string, wordCount: int, deliveries: list<array{id: int, name: string, price: float, date: string, isDefault: bool}>}
+     * @return array{currency: string, symbol: string, wordCount: int, accountValid: ?bool, deliveries: list<array{id: int, name: string, price: float, date: string, isDefault: bool}>}
      */
     public function quote(int $typeId, int $orderTypeId, string $sourceLanguage, array $targetLanguages, array $documentIds, string $currency = ''): array
     {
@@ -187,7 +209,9 @@ final class OrderClient
 
     /**
      * @param mixed $raw the decoded `translation/quote` answer
-     * @return array{currency: string, symbol: string, wordCount: int, deliveries: list<array{id: int, name: string, price: float, date: string, isDefault: bool}>}
+     * `accountValid`: false when Supertext didn't accept the credentials (or the account can't order); null if not said.
+     *
+     * @return array{currency: string, symbol: string, wordCount: int, accountValid: ?bool, deliveries: list<array{id: int, name: string, price: float, date: string, isDefault: bool}>}
      */
     public static function parseQuote(mixed $raw): array
     {
@@ -214,6 +238,7 @@ final class OrderClient
             'currency' => $currency,
             'symbol' => (string) ($raw['CurrencySymbol'] ?? '') ?: $currency,
             'wordCount' => (int) ($raw['WordCount'] ?? 0),
+            'accountValid' => \is_bool($raw['AccountValid'] ?? null) ? $raw['AccountValid'] : null,
             'deliveries' => $deliveries,
         ];
     }
@@ -222,18 +247,21 @@ final class OrderClient
      * Adds up the quotes of several documents (one per target site): prices per delivery option,
      * the latest delivery date, and only the options every quote offers.
      *
-     * @param list<array{currency: string, symbol: string, wordCount: int, deliveries: list<array{id: int, name: string, price: float, date: string, isDefault: bool}>}> $quotes
-     * @return array{currency: string, symbol: string, wordCount: int, deliveries: list<array{id: int, name: string, price: float, date: string, isDefault: bool}>}
+     * @param list<array{currency: string, symbol: string, wordCount: int, accountValid: ?bool, deliveries: list<array{id: int, name: string, price: float, date: string, isDefault: bool}>}> $quotes
+     * @return array{currency: string, symbol: string, wordCount: int, accountValid: ?bool, deliveries: list<array{id: int, name: string, price: float, date: string, isDefault: bool}>}
      */
     public static function combineQuotes(array $quotes): array
     {
-        $total = ['currency' => '', 'symbol' => '', 'wordCount' => 0, 'deliveries' => []];
+        $total = ['currency' => '', 'symbol' => '', 'wordCount' => 0, 'accountValid' => null, 'deliveries' => []];
         $byId = [];
         $seen = [];
         foreach ($quotes as $quote) {
             $total['currency'] = $total['currency'] ?: $quote['currency'];
             $total['symbol'] = $total['symbol'] ?: $quote['symbol'];
             $total['wordCount'] += $quote['wordCount'];
+            if ($quote['accountValid'] !== null) {
+                $total['accountValid'] = ($total['accountValid'] ?? true) && $quote['accountValid'];
+            }
             foreach ($quote['deliveries'] as $delivery) {
                 $id = $delivery['id'];
                 if (!isset($byId[$id])) {

@@ -105,6 +105,8 @@ async function orderApi(req, res, path, send) {
     for await (const chunk of req) chunks.push(chunk)
     return Buffer.concat(chunks)
   }
+  if (req.method === 'GET' && path === '/api/v1/translation/accountcheck') return send(200, true)
+  if (req.method === 'PUT' && /^\/api\/v1\/order\/status\/\d+\/\d+$/.test(path)) return send(200, {})
   if (req.method === 'GET' && /^\/api\/v1\/util\/ordertype\/\d+$/.test(path)) {
     return send(200, [
       { OrderTypeConfigurationId: 166, OrderTypeId: 54, Name: 'Translation BASIC', ShortDescription: 'For general texts with a limited reach' },
@@ -126,7 +128,7 @@ async function orderApi(req, res, path, send) {
     const day = (n) => new Date(Date.UTC(2026, 11, 1 + n, 16)).toISOString().slice(0, 19)
     const rate = { 166: 0.18, 167: 0.24, 168: 0.32 }[quote.OrderTypeConfigurationId] ?? 0.2
     return send(200, {
-      Currency: 'CHF', CurrencySymbol: 'CHF', WordCount: words,
+      Currency: 'CHF', CurrencySymbol: 'CHF', WordCount: words, AccountValid: true,
       Options: [{ DeliveryOptions: [
         { DeliveryId: 1, Name: 'Express', Price: Math.round(words * rate * 180) / 100, DeliveryDate: day(0) },
         { DeliveryId: 3, Name: '48 hours', Price: Math.round(words * rate * 120) / 100, DeliveryDate: day(2), IsDefaultDeliveryOption: true },

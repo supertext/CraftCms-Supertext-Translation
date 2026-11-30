@@ -4,7 +4,7 @@
 
 ### Added
 
-- **Professional translation:** *Order professional translation* in the Supertext box gets a price from Supertext for the chosen sites and translation type (BASIC, PREMIUM, CREATIVE), shows the delivery options with price and date, and orders with a second click. When Supertext's translators are done, Supertext sends the translation back and it is written into the site like an AI translation (revision, Matrix, links, drafts). New settings *Account email* (`$SUPERTEXT_ACCOUNT_EMAIL`), *Order API Key* (`$SUPERTEXT_ORDER_API_KEY`) and *ServiceId*; new permission *Order professional translations (paid)*; *Utilities → Supertext orders* lists the orders and fetches a finished translation with *Update status* where Supertext can't reach the site. Needs a database update (new table `supertext_orders`).
+- **Professional translation:** *Order professional translation* in the Supertext box gets a price from Supertext for the chosen sites and translation type (BASIC, PREMIUM, CREATIVE), shows the delivery options with price and date, and orders with a second click. When Supertext's translators are done, Supertext sends the translation back and it is written into the site like an AI translation (revision, Matrix, links, drafts). New settings *Account email* (`$SUPERTEXT_ACCOUNT_EMAIL`), *Order API Key* (`$SUPERTEXT_ORDER_API_KEY`) and *ServiceId*, with *Test connection* (Supertext's account check); new permission *Order professional translations (paid)*; *Utilities → Supertext orders* lists the orders and fetches a finished translation with *Update status* where Supertext can't reach the site. Needs a database update (new table `supertext_orders`).
 
 ### Changed
 

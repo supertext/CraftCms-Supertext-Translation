@@ -159,6 +159,10 @@ class Orders extends Component
         }
 
         $combined = OrderClient::combineQuotes($quotes);
+        // The quote works without valid credentials; Supertext says whether they would be accepted for the order.
+        if ($combined['accountValid'] === false) {
+            throw SupertextException::because('order_account_invalid', 'Supertext doesn\'t accept the account email and Order API Key for orders.');
+        }
         $token = StringHelper::randomString(32);
         Craft::$app->getCache()->set('supertext-order-quote:' . $token, [
             'userId' => (int) $user->id,
@@ -305,9 +309,36 @@ class Orders extends Component
             $record->save(false);
         }
         $files = OrderClient::finalFiles($order);
-        if ($files !== []) {
-            $this->writeBack($record, $files);
+        if ($files !== [] && $this->writeBack($record, $files)) {
+            // Polled instead of called back: Supertext expects the order to be marked Collected.
+            try {
+                $this->client()->markCollected((int) $record->supertextOrderId);
+            } catch (SupertextException $e) {
+                Craft::warning('Supertext order ' . $record->supertextOrderId . ' not marked collected: ' . $e->getMessage(), __METHOD__);
+            }
         }
+    }
+
+    /**
+     * The order credentials check (Supertext's accountcheck, costs nothing).
+     *
+     * @return array{ok: bool, message: string}
+     */
+    public function testConnection(): array
+    {
+        $settings = Plugin::getInstance()->getSettings();
+        if (!$settings->ordersConfigured()) {
+            return ['ok' => false, 'message' => Messages::noOrderCredentials()];
+        }
+        try {
+            $ok = $this->client()->checkAccount();
+        } catch (SupertextException $e) {
+            return ['ok' => false, 'message' => Messages::of($e)];
+        }
+
+        return $ok
+            ? ['ok' => true, 'message' => Craft::t('supertext-translation', 'Supertext accepts the account email and the Order API Key.')]
+            : ['ok' => false, 'message' => Messages::of(SupertextException::because('order_account_invalid', ''))];
     }
 
     /**

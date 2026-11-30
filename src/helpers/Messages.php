@@ -38,6 +38,7 @@ final class Messages
             'no_api_key' => self::noApiKey(),
             'no_order_credentials' => self::noOrderCredentials(),
             'order_auth_failed' => Craft::t('supertext-translation', 'Supertext rejected the account email or the Order API Key. Check both in the plugin settings; you find the Order API Key in your Supertext account settings ({accountUrl}). No Supertext account yet? Create one at {signupUrl}.', $params + ['accountUrl' => OrderClient::ACCOUNT_SETTINGS_URL]),
+            'order_account_invalid' => Craft::t('supertext-translation', 'Supertext doesn’t accept the account email and the Order API Key for orders. Check both in the plugin settings; you find the Order API Key in your Supertext account settings ({accountUrl}). No Supertext account yet? Create one at {signupUrl}.', $params + ['accountUrl' => OrderClient::ACCOUNT_SETTINGS_URL]),
             'order_forbidden' => Craft::t('supertext-translation', 'Supertext refused the order. Check in your Supertext account that it may place orders, or contact Supertext.'),
             'no_document_id' => Craft::t('supertext-translation', 'Supertext did not return a document id for the uploaded file.'),
             'no_order_id' => Craft::t('supertext-translation', 'Supertext did not confirm the order.'),

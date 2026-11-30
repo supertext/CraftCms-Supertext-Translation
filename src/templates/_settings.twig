@@ -237,11 +237,16 @@
     size: 6,
 }) }}
 
-<p class="{{ ordersConfigured ? 'success' : 'light' }}">
-    {{ ordersConfigured
-        ? 'Professional translations are set up.'|t('supertext-translation')
-        : 'Professional translations are off until the account email and the Order API Key are set.'|t('supertext-translation') }}
-</p>
+<div class="field">
+    <p data-supertext-order-test-result aria-live="polite" class="light">
+        {{ ordersConfigured
+            ? 'Account email and Order API Key are set. Test the connection to check that Supertext accepts them (nothing is ordered or charged).'|t('supertext-translation')
+            : 'Professional translations are off until the account email and the Order API Key are set.'|t('supertext-translation') }}
+    </p>
+    <div class="flex">
+        <button type="button" class="btn" data-supertext-order-test-button>{{ 'Test connection'|t('supertext-translation') }}</button>
+    </div>
+</div>
 <p class="light">{{ 'Supertext sends finished translations to:'|t('supertext-translation') }} <code>{{ orderCallbackUrl }}</code> {{ '(must be reachable from the internet; otherwise use Update status under Utilities → Supertext orders)'|t('supertext-translation') }}</p>
 
 <hr>
@@ -305,6 +310,23 @@
             result.textContent = e?.response?.data?.message ?? String(e);
         } finally {
             button.classList.remove('loading');
+        }
+    });
+
+    // Professional translation: Supertext's accountcheck of the saved email and Order API Key.
+    const orderButton = document.querySelector('[data-supertext-order-test-button]');
+    const orderResult = document.querySelector('[data-supertext-order-test-result]');
+    orderButton.addEventListener('click', async () => {
+        orderButton.classList.add('loading');
+        try {
+            const response = await Craft.sendActionRequest('POST', 'supertext-translation/orders/test-connection');
+            orderResult.className = response.data.ok ? 'success' : 'error';
+            orderResult.textContent = (response.data.ok ? '✓ ' : '') + response.data.message;
+        } catch (e) {
+            orderResult.className = 'error';
+            orderResult.textContent = e?.response?.data?.message ?? String(e);
+        } finally {
+            orderButton.classList.remove('loading');
         }
     });
 

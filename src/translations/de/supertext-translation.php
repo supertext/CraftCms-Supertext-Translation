@@ -204,7 +204,6 @@ return [
     'You find it in your <a href="{accountUrl}" target="_blank" rel="noopener">Supertext account settings</a>. Use an environment variable such as `$SUPERTEXT_ORDER_API_KEY` so the key stays out of the project config. It isn\'t the API key for AI translation above.' => 'Sie finden ihn in Ihren <a href="{accountUrl}" target="_blank" rel="noopener">Supertext-Kontoeinstellungen</a>. Verwenden Sie eine Umgebungsvariable wie `$SUPERTEXT_ORDER_API_KEY`, damit der Schlüssel nicht in der Projektkonfiguration landet. Er ist nicht der API-Schlüssel für die KI-Übersetzung oben.',
     'ServiceId' => 'ServiceId',
     'Which translation types are offered (default {default}: BASIC, PREMIUM, CREATIVE). Only change it when Supertext gives you another ServiceId.' => 'Welche Übersetzungsarten angeboten werden (Standard {default}: BASIC, PREMIUM, CREATIVE). Ändern Sie sie nur, wenn Supertext Ihnen eine andere ServiceId gibt.',
-    'Professional translations are set up.' => 'Professionelle Übersetzungen sind eingerichtet.',
     'Professional translations are off until the account email and the Order API Key are set.' => 'Professionelle Übersetzungen sind ausgeschaltet, bis die Konto-E-Mail-Adresse und der Order API Key gesetzt sind.',
     'Supertext sends finished translations to:' => 'Supertext sendet fertige Übersetzungen an:',
     '(must be reachable from the internet; otherwise use Update status under Utilities → Supertext orders)' => '(muss aus dem Internet erreichbar sein; sonst verwenden Sie „Status aktualisieren“ unter Werkzeuge → Supertext-Aufträge)',
@@ -224,4 +223,7 @@ return [
     'ordered (Supertext order {id})' => 'bestellt (Supertext-Auftrag {id})',
     'The translated file doesn\'t belong to this order.' => 'Die übersetzte Datei gehört nicht zu diesem Auftrag.',
     'Supertext refused the order. Check in your Supertext account that it may place orders, or contact Supertext.' => 'Supertext hat den Auftrag abgelehnt. Prüfen Sie in Ihrem Supertext-Konto, ob es Aufträge erteilen darf, oder wenden Sie sich an Supertext.',
+    'Account email and Order API Key are set. Test the connection to check that Supertext accepts them (nothing is ordered or charged).' => 'Konto-E-Mail-Adresse und Order API Key sind gesetzt. Testen Sie die Verbindung, um zu prüfen, ob Supertext sie akzeptiert (es wird nichts bestellt oder verrechnet).',
+    'Supertext accepts the account email and the Order API Key.' => 'Supertext akzeptiert die Konto-E-Mail-Adresse und den Order API Key.',
+    'Supertext doesn’t accept the account email and the Order API Key for orders. Check both in the plugin settings; you find the Order API Key in your Supertext account settings ({accountUrl}). No Supertext account yet? Create one at {signupUrl}.' => 'Supertext akzeptiert die Konto-E-Mail-Adresse und den Order API Key für Aufträge nicht. Prüfen Sie beides in den Plugin-Einstellungen; den Order API Key finden Sie in Ihren Supertext-Kontoeinstellungen ({accountUrl}). Noch kein Supertext-Konto? Erstellen Sie eines unter {signupUrl}.',
 ];

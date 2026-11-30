@@ -135,7 +135,7 @@ User-Agent: `supertext-sdk-php … CraftCms-Supertext-Translation/<version>` (th
 
 ## Professional translation (orders)
 
-Same order API and flow as the WordPress plugins (`Human_Translation\Client` there), with the translation file of *Translation files* as the document, so the write-back is the import:
+Supertext's order API, documented in [supertext/supertext-order-api-documentation](https://github.com/supertext/supertext-order-api-documentation) (README and `openapi.json`). Same flow as the WordPress plugins (`Human_Translation\Client` there), with the translation file of *Translation files* as the document, so the write-back is the import:
 
 ```
 Supertext box → "Order professional translation" (web/assets/translate/dist/translate.js, permission supertext-translation:order)
@@ -159,6 +159,8 @@ Supertext → POST actions/supertext-translation/orders/callback   (anonymous, n
 | --- | --- |
 | Auth | `Authorization: Basic base64(<account email>:<Order API Key>)`; `Accept-Language` from the user's control panel language (`de-CH,de;q=0.9`): type names, delivery options and the API's error texts come back in it |
 | Base URL | `https://www.supertext.com/` (*Supertext API* *Staging*/*Testing*: `staging.`/`testing.supertext.com`); `SUPERTEXT_ORDER_URL` on the server wins (stand-ins) |
+| `GET api/v1/translation/accountcheck` | The credential check (*Test connection*): JSON `true`, or `false` with HTTP 200 for wrong credentials (checked November 2026). The order types and the quote **don't** check credentials (they answer without any); only this and the order do. The quote's `AccountValid: false` makes *Get price* fail with `order_account_invalid` |
+| `PUT api/v1/order/status/{id}/9` | *Collected*: after a write-back by *Update status* (polling), as the documentation asks; with the callback Supertext advances the order itself |
 | `GET api/v1/util/ordertype/{ServiceId}` | `[{OrderTypeConfigurationId, OrderTypeId, Name, ShortDescription}]`; while it fails, `OrderClient::FALLBACK_TYPES` (ServiceId 46) for 5 minutes |
 | `POST api/v1/files/files` | multipart `ElementId=0`, `ElementTypeId=2`, `DocumentTypeId=1`, `file`; answers a list of documents, the highest `Id` is the new one |
 | `POST api/v1/translation/quote` | `{OrderTypeConfigurationId, OrderTypeId, SourceLang, TargetLanguages, Files:[{Id}]}` → `{Currency, CurrencySymbol, WordCount, Options[0].DeliveryOptions[{DeliveryId, Name, Price, DeliveryDate, IsDefaultDeliveryOption}]}` |
@@ -173,9 +175,11 @@ Decisions:
 - **One open order per element and site** (no `dateWritten`, status not `failed`/cancelled): `quote` and `place` refuse another.
 - **Two clicks to order** in the box (the second shows the price); no browser dialogs.
 - **Callback authentication:** ReferenceData is signed with `securityKey` (HMAC-SHA256); the callback also checks that the order id in the body is the record's. The URL is the primary site's action URL (`Orders::callbackUrl()`, like the ping).
-- **Not (yet):** cancelling orders from Craft, page screenshots for translators (WordPress attaches them with VibeBoost), a Commando Center key check for the order credentials, bulk ordering from the index.
+- **Not (yet):** cancelling orders from Craft, page screenshots for translators (WordPress attaches them with VibeBoost), a Commando Center report of the order credentials check, bulk ordering from the index.
 
-The stand-in (`tests/docs/stand-in.mjs`) answers the order API under `/order/` (`SUPERTEXT_ORDER_URL=http://127.0.0.1:8765/order/`): types, upload, a quote by word count, the order (completed at once, with the sample translations as the Final file) and, a second later, the callback to the order's CallbackUrl. Unit tests: `tests/unit/OrderClientTest.php`, `tests/unit/OrderCallbackTest.php`.
+To fire a real callback for one of your orders on demand, Supertext's **Write Back Test** tool (<https://staging.supertext.com/services/tools/WriteBackTest>, needs the *API Developer* role) resends it to the order's CallbackUrl.
+
+The stand-in (`tests/docs/stand-in.mjs`) answers the order API under `/order/` (accountcheck `true`, `AccountValid: true`) (`SUPERTEXT_ORDER_URL=http://127.0.0.1:8765/order/`): types, upload, a quote by word count, the order (completed at once, with the sample translations as the Final file) and, a second later, the callback to the order's CallbackUrl. Unit tests: `tests/unit/OrderClientTest.php`, `tests/unit/OrderCallbackTest.php`.
 
 ## Supertext SDK
 

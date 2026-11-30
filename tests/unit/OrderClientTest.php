@@ -37,6 +37,22 @@ final class OrderClientTest extends TestCase
         self::assertSame('de-CH,de;q=0.9', $this->calls[0]['headers']['Accept-Language']);
     }
 
+    public function testTheAccountCheckReadsTrueOrFalse(): void
+    {
+        self::assertTrue($this->client(static fn() => ['status' => 200, 'body' => 'true'])->checkAccount());
+        self::assertSame('https://order.test/api/v1/translation/accountcheck', $this->calls[0]['url']);
+        // Supertext answers wrong credentials with HTTP 200 and false.
+        self::assertFalse($this->client(static fn() => ['status' => 200, 'body' => 'false'])->checkAccount());
+    }
+
+    public function testMarksAnOrderCollected(): void
+    {
+        $this->client(static fn() => ['status' => 200, 'body' => ''])->markCollected(715113);
+
+        self::assertSame('PUT', $this->calls[0]['method']);
+        self::assertSame('https://order.test/api/v1/order/status/715113/9', $this->calls[0]['url']);
+    }
+
     public function testSkipsTypesWithoutConfigurationId(): void
     {
         self::assertSame([], OrderClient::parseOrderTypes([['Name' => 'x'], 'junk', ['OrderTypeConfigurationId' => 0]]));
@@ -87,6 +103,8 @@ final class OrderClientTest extends TestCase
         self::assertSame('https://order.test/api/v1/translation/quote', $this->calls[0]['url']);
         self::assertSame('CHF', $quote['currency']);
         self::assertSame(120, $quote['wordCount']);
+        self::assertNull($quote['accountValid']);
+        self::assertFalse(OrderClient::parseQuote(['AccountValid' => false])['accountValid']);
         self::assertSame([
             ['id' => 3, 'name' => '48 Stunden', 'price' => 61.5, 'date' => '2026-12-03T17:00:00', 'isDefault' => true],
             ['id' => 1, 'name' => 'Express', 'price' => 99.0, 'date' => '2026-12-01T17:00:00', 'isDefault' => false],
@@ -95,17 +113,19 @@ final class OrderClientTest extends TestCase
 
     public function testCombinesQuotesOfSeveralSites(): void
     {
-        $de = ['currency' => 'CHF', 'symbol' => 'CHF', 'wordCount' => 100, 'deliveries' => [
+        $de = ['currency' => 'CHF', 'symbol' => 'CHF', 'wordCount' => 100, 'accountValid' => true, 'deliveries' => [
             ['id' => 1, 'name' => 'Express', 'price' => 50.0, 'date' => '2026-12-01', 'isDefault' => false],
             ['id' => 3, 'name' => '48h', 'price' => 30.1, 'date' => '2026-12-03', 'isDefault' => true],
         ]];
-        $fr = ['currency' => 'CHF', 'symbol' => 'CHF', 'wordCount' => 100, 'deliveries' => [
+        $fr = ['currency' => 'CHF', 'symbol' => 'CHF', 'wordCount' => 100, 'accountValid' => null, 'deliveries' => [
             ['id' => 3, 'name' => '48h', 'price' => 30.2, 'date' => '2026-12-04', 'isDefault' => true],
         ]];
 
         $total = OrderClient::combineQuotes([$de, $fr]);
 
         self::assertSame(200, $total['wordCount']);
+        self::assertTrue($total['accountValid']);
+        self::assertFalse(OrderClient::combineQuotes([['accountValid' => false] + $de, $fr])['accountValid']);
         // Express isn't offered for French, so it can't be ordered for both.
         self::assertSame([['id' => 3, 'name' => '48h', 'price' => 60.3, 'date' => '2026-12-04', 'isDefault' => true]], $total['deliveries']);
     }

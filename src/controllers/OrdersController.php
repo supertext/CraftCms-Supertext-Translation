@@ -24,6 +24,7 @@ use yii\web\Response;
  *   POST actions/supertext-translation/orders/quote             { elementId, sourceSiteId, targetSiteIds[], typeId } → price
  *   POST actions/supertext-translation/orders/place             { token, deliveryId } → one order per site
  *   POST actions/supertext-translation/orders/refresh           { id } → the order's status (and the write-back once done)
+ *   POST actions/supertext-translation/orders/test-connection   admins: Supertext's accountcheck of the order credentials
  *   POST actions/supertext-translation/orders/callback          public: Supertext's call when an order is done
  *
  * All but the callback need the permission *Order professional translations*. The callback needs no
@@ -44,7 +45,11 @@ class OrdersController extends Controller
             return false;
         }
         $this->requireCpRequest();
-        $this->requirePermission(Plugin::PERMISSION_ORDER);
+        if ($action->id === 'test-connection') {
+            $this->requireAdmin(false);
+        } else {
+            $this->requirePermission(Plugin::PERMISSION_ORDER);
+        }
 
         return true;
     }
@@ -117,6 +122,13 @@ class OrdersController extends Controller
         }
 
         return $this->asSuccess(Craft::t('supertext-translation', 'Status updated.'), ['order' => Orders::row($record)]);
+    }
+
+    public function actionTestConnection(): Response
+    {
+        $this->requirePostRequest();
+
+        return $this->asJson(Plugin::getInstance()->getOrders()->testConnection());
     }
 
     public function actionCallback(): Response
