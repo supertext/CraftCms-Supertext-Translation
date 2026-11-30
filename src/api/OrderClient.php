@@ -358,20 +358,24 @@ final class OrderClient
         }
 
         $status = (int) $response['status'];
-        if ($status === 401 || $status === 403) {
-            throw SupertextException::because('order_auth_failed', 'Supertext rejected the account email or the Order API Key.', [], $status);
+        if ($status >= 200 && $status < 300) {
+            return $response;
         }
-        if ($status < 200 || $status >= 300) {
-            // The order API's error texts are meant for customers (and come in their language); keep them short.
-            $detail = trim(strip_tags($response['body']));
-            $decoded = json_decode($response['body'], true);
-            if (\is_array($decoded)) {
-                $detail = trim((string) ($decoded['Message'] ?? $decoded['message'] ?? $decoded['Error'] ?? ''));
-            }
-
-            throw SupertextException::because('http_error', 'Supertext answered with HTTP %s.', [(string) $status], $status, mb_substr($detail, 0, 200));
+        // The order API's error texts are meant for customers (and come in their language); keep them short.
+        $detail = trim(strip_tags($response['body']));
+        $decoded = json_decode($response['body'], true);
+        if (\is_array($decoded)) {
+            $detail = trim((string) ($decoded['Message'] ?? $decoded['message'] ?? $decoded['Error'] ?? $decoded['error'] ?? ''));
+        }
+        $detail = mb_substr(preg_replace('/\s+/', ' ', $detail) ?? '', 0, 200);
+        if ($status === 401) {
+            throw SupertextException::because('order_auth_failed', 'Supertext rejected the account email or the Order API Key.', [], $status, $detail);
+        }
+        if ($status === 403) {
+            // Signed in, but not allowed (e.g. ordering isn't enabled for the account): Supertext's reason says why.
+            throw SupertextException::because('order_forbidden', 'Supertext refused the order request (HTTP 403).', [], $status, $detail);
         }
 
-        return $response;
+        throw SupertextException::because('http_error', 'Supertext answered with HTTP %s.', [(string) $status], $status, $detail);
     }
 }

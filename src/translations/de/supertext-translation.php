@@ -223,4 +223,5 @@ return [
     'Confirm paid order: {price}' => 'Kostenpflichtigen Auftrag bestätigen: {price}',
     'ordered (Supertext order {id})' => 'bestellt (Supertext-Auftrag {id})',
     'The translated file doesn\'t belong to this order.' => 'Die übersetzte Datei gehört nicht zu diesem Auftrag.',
+    'Supertext refused the order. Check in your Supertext account that it may place orders, or contact Supertext.' => 'Supertext hat den Auftrag abgelehnt. Prüfen Sie in Ihrem Supertext-Konto, ob es Aufträge erteilen darf, oder wenden Sie sich an Supertext.',
 ];

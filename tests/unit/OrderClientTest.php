@@ -141,6 +141,19 @@ final class OrderClientTest extends TestCase
         }
     }
 
+    public function testAForbiddenRequestKeepsSupertextsReason(): void
+    {
+        $client = $this->client(static fn() => ['status' => 403, 'body' => '{"Message":"Ordering is not enabled for this account."}']);
+
+        try {
+            $client->createOrder(['DeliveryId' => 1]);
+            self::fail('expected an exception');
+        } catch (SupertextException $e) {
+            self::assertSame('order_forbidden', $e->reason);
+            self::assertSame('Ordering is not enabled for this account.', $e->detail);
+        }
+    }
+
     public function testShowsTheApisErrorMessage(): void
     {
         $client = $this->client(static fn() => ['status' => 400, 'body' => '{"Message":"Sprache nicht unterstützt"}']);

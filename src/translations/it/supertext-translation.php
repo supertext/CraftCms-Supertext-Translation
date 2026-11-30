@@ -223,4 +223,5 @@ return [
     'Confirm paid order: {price}' => 'Conferma l’ordine a pagamento: {price}',
     'ordered (Supertext order {id})' => 'ordinato (ordine Supertext {id})',
     'The translated file doesn\'t belong to this order.' => 'Il file tradotto non appartiene a questo ordine.',
+    'Supertext refused the order. Check in your Supertext account that it may place orders, or contact Supertext.' => 'Supertext ha rifiutato l’ordine. Verifichi nel suo account Supertext che possa effettuare ordini, oppure contatti Supertext.',
 ];
