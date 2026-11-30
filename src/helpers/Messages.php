@@ -9,6 +9,7 @@
 namespace supertext\crafttranslation\helpers;
 
 use Craft;
+use supertext\crafttranslation\api\OrderClient;
 use supertext\crafttranslation\api\SupertextException;
 use supertext\crafttranslation\pluginhealth\KeyCheck;
 
@@ -35,6 +36,10 @@ final class Messages
             'timeout' => Craft::t('supertext-translation', 'Timed out waiting for the Supertext translation.'),
             'empty' => Craft::t('supertext-translation', 'The translated document was empty.'),
             'no_api_key' => self::noApiKey(),
+            'no_order_credentials' => self::noOrderCredentials(),
+            'order_auth_failed' => Craft::t('supertext-translation', 'Supertext rejected the account email or the Order API Key. Check both in the plugin settings; you find the Order API Key in your Supertext account settings ({accountUrl}). No Supertext account yet? Create one at {signupUrl}.', $params + ['accountUrl' => OrderClient::ACCOUNT_SETTINGS_URL]),
+            'no_document_id' => Craft::t('supertext-translation', 'Supertext did not return a document id for the uploaded file.'),
+            'no_order_id' => Craft::t('supertext-translation', 'Supertext did not confirm the order.'),
             'unreachable' => Craft::t('supertext-translation', 'Could not reach Supertext: {0}', $params),
             'auth_failed' => Craft::t('supertext-translation', 'Authentication failed. Please check the Supertext API key. No Supertext account yet? Create one at {signupUrl}. Generate your API key at {url} (requires the Admin role).', $params),
             'invalid_language_pair' => Craft::t('supertext-translation', 'Supertext does not support this language pair ({0} → {1}). Check the language codes in the plugin settings.', $params),
@@ -95,6 +100,15 @@ final class Messages
             'already_translated' => Craft::t('supertext-translation', 'This site already has its own text. Tick “Overwrite existing translations” to replace it.'),
             default => Craft::t('supertext-translation', 'Nothing to translate.'),
         };
+    }
+
+    /** Professional translation without account email or Order API Key. */
+    public static function noOrderCredentials(): string
+    {
+        return Craft::t('supertext-translation', 'Enter the account email and the Order API Key for professional translations in the plugin settings. You find the Order API Key in your Supertext account settings ({accountUrl}). No Supertext account yet? Create one at {signupUrl}.', [
+            'accountUrl' => OrderClient::ACCOUNT_SETTINGS_URL,
+            'signupUrl' => self::SIGNUP_URL,
+        ]);
     }
 
     public static function noApiKey(): string

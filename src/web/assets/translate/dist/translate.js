@@ -24,14 +24,17 @@
             body.innerHTML = `<p class="error">${esc(e?.response?.data?.message ?? e)}</p>`;
             return;
         }
-        if (!info.configured) {
-            body.innerHTML = `<p class="warning">${esc(t('Supertext is not set up yet: an administrator needs to add the API key in the plugin settings.'))}</p>`;
-            return;
-        }
         const source = info.sites.find((s) => s.isSource);
         const targets = info.sites.filter((s) => !s.isSource && s.canSave);
         if (!targets.length) {
             body.innerHTML = `<p class="light">${esc(t('This content exists in no other site you can edit.'))}</p>`;
+            return;
+        }
+        const canOrder = box.hasAttribute('data-can-order');
+        if (!info.configured) {
+            body.innerHTML = `<p class="warning">${esc(t('Supertext is not set up yet: an administrator needs to add the API key in the plugin settings.'))}</p>${canOrder ? orderHtml() : ''}`;
+            body.querySelectorAll('input, select, textarea, button').forEach((el) => el.setAttribute('form', 'supertext-no-form'));
+            if (canOrder) initOrders(body, elementId, source, targets);
             return;
         }
 
@@ -78,12 +81,14 @@
                 <div class="st-site"><input type="checkbox" class="checkbox" id="st-import-overwrite"><label for="st-import-overwrite">${esc(t('Overwrite existing translations'))}</label></div>
                 <button type="button" class="btn st-import">${esc(t('Import translation'))}</button>
                 <ul class="st-import-results" aria-live="polite"></ul>
-            </details>`;
+            </details>
+            ${canOrder ? orderHtml() : ''}`;
 
         // The box sits inside Craft's edit form: its inputs must not count as changes to the element
         // (Craft would autosave a draft and show "unsaved changes").
         body.querySelectorAll('input, select, textarea, button').forEach((el) => el.setAttribute('form', 'supertext-no-form'));
         initFiles(body, elementId, siteId, info.sites);
+        if (canOrder) initOrders(body, elementId, source, targets);
         const boxes = [...body.querySelectorAll('.st-site input[id^="st-site-"]')];
         const warning = body.querySelector('.st-warning');
         const overwrite = body.querySelector('#st-overwrite');
@@ -238,6 +243,174 @@
                 importButton.classList.remove('loading');
                 importButton.disabled = false;
             }
+        });
+    }
+
+    /** The *Order professional translation* section (filled when it is opened). */
+    function orderHtml() {
+        return `
+            <details class="st-files st-order">
+                <summary>${esc(t('Order professional translation'))}</summary>
+                <div class="st-order-body"><div class="supertext-loading"><span class="spinner"></span></div></div>
+            </details>`;
+    }
+
+    function money(symbol, price) {
+        const amount = Number(price).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return symbol ? `${symbol} ${amount}` : amount;
+    }
+
+    function day(value) {
+        if (!value) return '';
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    }
+
+    function statusText(order) {
+        if (order.written) return t('Written into the site');
+        if (order.status === 'failed') return t('Not ordered');
+        if (order.status === 'ordered' || order.status === 'ordering') return t('Ordered');
+        return order.status;
+    }
+
+    /** Professional translation: price for the chosen sites and type, then the order (two clicks). */
+    function initOrders(body, elementId, source, targets) {
+        const details = body.querySelector('.st-order');
+        if (!details) return;
+        const panel = details.querySelector('.st-order-body');
+        let loaded = false;
+
+        const render = (data) => {
+            const open = new Set(data.orders.filter((o) => !o.written && o.status !== 'failed').map((o) => o.siteId));
+            const list = data.orders.length ? `
+                <p class="st-label">${esc(t('Orders'))}</p>
+                <ul class="st-order-list">${data.orders.map((o) => `
+                    <li class="${o.written ? 'ok' : o.status === 'failed' ? 'error' : 'pending'}">
+                        ${esc(o.site)}: ${esc(statusText(o))}${o.due && !o.written ? ` · ${esc(t('due {date}', { date: day(o.due) }))}` : ''}
+                        ${o.url ? ` · <a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(t('Supertext order {id}', { id: o.orderId }))}</a>` : ''}
+                        ${o.error ? `<br><span class="error">${esc(o.error)}</span>` : ''}
+                    </li>`).join('')}
+                </ul>` : '';
+            if (!data.configured) {
+                panel.innerHTML = `${list}<p class="warning">${esc(t('Professional translations are not set up yet: an administrator needs to enter the account email and the Order API Key in the plugin settings.'))}</p>`;
+                return;
+            }
+            panel.innerHTML = `
+                ${list}
+                <p class="st-hint">${esc(t('Supertext’s professional translators translate the saved version of this site. When they’re done, the translation is written into the site.'))}</p>
+                <p class="st-label">${esc(t('Into'))}</p>
+                ${targets.map((s) => `
+                    <div class="st-site">
+                        <input type="checkbox" class="checkbox st-order-site" id="st-order-${s.id}" value="${s.id}" ${open.has(s.id) ? 'disabled' : ''}>
+                        <label for="st-order-${s.id}">${esc(s.name)} <code>${esc(s.language)}</code></label>
+                        ${open.has(s.id) ? `<span class="st-chip">${esc(t('Ordered'))}</span>` : ''}
+                    </div>`).join('')}
+                <p class="st-label"><label for="st-order-type">${esc(t('Translation type'))}</label></p>
+                <div class="select"><select id="st-order-type">${data.types.map((type) => `<option value="${esc(type.id)}">${esc(type.name)}</option>`).join('')}</select></div>
+                <p class="st-type-description st-hint"></p>
+                <button type="button" class="btn st-quote">${esc(t('Get price'))}</button>
+                <div class="st-quote-result" aria-live="polite"></div>`;
+            panel.querySelectorAll('input, select, textarea, button').forEach((el) => el.setAttribute('form', 'supertext-no-form'));
+
+            const typeSelect = panel.querySelector('#st-order-type');
+            const description = panel.querySelector('.st-type-description');
+            const quoteButton = panel.querySelector('.st-quote');
+            const result = panel.querySelector('.st-quote-result');
+            const sites = () => [...panel.querySelectorAll('.st-order-site:checked')].map((b) => Number(b.value));
+            const describe = () => {
+                const type = data.types.find((x) => String(x.id) === typeSelect.value);
+                description.textContent = type?.description ?? '';
+            };
+            // A changed choice makes the shown price stale.
+            const reset = () => { result.innerHTML = ''; };
+            typeSelect.addEventListener('change', () => { describe(); reset(); });
+            panel.querySelectorAll('.st-order-site').forEach((b) => b.addEventListener('change', reset));
+            describe();
+
+            quoteButton.addEventListener('click', async () => {
+                const targetSiteIds = sites();
+                if (!targetSiteIds.length) {
+                    Craft.cp.displayError(t('Choose at least one site.'));
+                    return;
+                }
+                quoteButton.classList.add('loading');
+                quoteButton.disabled = true;
+                result.innerHTML = '';
+                try {
+                    const quote = (await Craft.sendActionRequest('POST', 'supertext-translation/orders/quote', {
+                        data: { elementId, sourceSiteId: source.id, targetSiteIds, typeId: typeSelect.value },
+                    })).data;
+                    if (!quote.deliveries.length) {
+                        result.innerHTML = `<p class="error">${esc(t('Supertext offers no delivery option for this order.'))}</p>`;
+                        return;
+                    }
+                    const preferred = quote.deliveries.find((d) => d.isDefault) ?? quote.deliveries[0];
+                    result.innerHTML = `
+                        <p class="st-label">${esc(t('{count} words', { count: quote.wordCount }))} · ${esc(t('Delivery'))}</p>
+                        ${quote.deliveries.map((d) => `
+                            <div class="st-site st-delivery">
+                                <input type="radio" class="radio" name="st-delivery" id="st-delivery-${d.id}" value="${d.id}" ${d.id === preferred.id ? 'checked' : ''}>
+                                <label for="st-delivery-${d.id}"><strong>${esc(money(quote.symbol, d.price))}</strong> ${esc(d.name)}${d.date ? `<br><span class="light">${esc(t('by {date}', { date: day(d.date) }))}</span>` : ''}</label>
+                            </div>`).join('')}
+                        <p class="st-hint">${esc(t('Ordering places a paid order with Supertext.'))}</p>
+                        <button type="button" class="btn submit st-place">${esc(t('Order'))}</button>
+                        <ul class="st-results st-order-results" aria-live="polite"></ul>`;
+                    result.querySelectorAll('input, button').forEach((el) => el.setAttribute('form', 'supertext-no-form'));
+                    const place = result.querySelector('.st-place');
+                    const chosen = () => quote.deliveries.find((d) => String(d.id) === result.querySelector('input[name="st-delivery"]:checked')?.value);
+                    let armed = false;
+                    result.querySelectorAll('input[name="st-delivery"]').forEach((r) => r.addEventListener('change', () => {
+                        armed = false;
+                        place.textContent = t('Order');
+                    }));
+                    place.addEventListener('click', async () => {
+                        const delivery = chosen();
+                        if (!delivery) return;
+                        // Two clicks: the first one shows the price on the button.
+                        if (!armed) {
+                            armed = true;
+                            place.textContent = t('Confirm paid order: {price}', { price: money(quote.symbol, delivery.price) });
+                            return;
+                        }
+                        place.classList.add('loading');
+                        place.disabled = true;
+                        const list = result.querySelector('.st-order-results');
+                        try {
+                            const response = (await Craft.sendActionRequest('POST', 'supertext-translation/orders/place', {
+                                data: { token: quote.token, deliveryId: delivery.id },
+                            })).data;
+                            list.innerHTML = response.results.map((r) => r.status === 'ordered'
+                                ? `<li class="ok">${esc(r.site)}: ${esc(t('ordered (Supertext order {id})', { id: r.orderId }))}</li>`
+                                : `<li class="error">${esc(r.site)}: ${esc(r.message ?? '')}</li>`).join('');
+                            place.remove();
+                            setTimeout(load, 1500);
+                        } catch (e) {
+                            list.innerHTML = `<li class="error">${esc(e?.response?.data?.message ?? e)}</li>`;
+                            place.classList.remove('loading');
+                            place.disabled = false;
+                            armed = false;
+                            place.textContent = t('Order');
+                        }
+                    });
+                } catch (e) {
+                    result.innerHTML = `<p class="error">${esc(e?.response?.data?.message ?? e)}</p>`;
+                } finally {
+                    quoteButton.classList.remove('loading');
+                    quoteButton.disabled = false;
+                }
+            });
+        };
+
+        const load = async () => {
+            loaded = true;
+            try {
+                render((await Craft.sendActionRequest('GET', 'supertext-translation/orders/info', { params: { elementId } })).data);
+            } catch (e) {
+                panel.innerHTML = `<p class="error">${esc(e?.response?.data?.message ?? e)}</p>`;
+            }
+        };
+        details.addEventListener('toggle', () => {
+            if (details.open && !loaded) load();
         });
     }
 

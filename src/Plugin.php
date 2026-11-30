@@ -25,13 +25,16 @@ use craft\events\RegisterComponentTypesEvent;
 use craft\services\UserPermissions;
 use craft\services\Utilities;
 use supertext\crafttranslation\utilities\ImagesUtility;
+use supertext\crafttranslation\utilities\OrdersUtility;
 use supertext\crafttranslation\api\Languages;
+use supertext\crafttranslation\api\OrderClient;
 use supertext\crafttranslation\api\Reporting as ApiReporting;
 use supertext\crafttranslation\api\SupertextClient;
 use supertext\crafttranslation\elements\actions\TranslateWithSupertext;
 use supertext\crafttranslation\helpers\Messages;
 use supertext\crafttranslation\models\Settings;
 use supertext\crafttranslation\pluginhealth\KeyCheck;
+use supertext\crafttranslation\services\Orders;
 use supertext\crafttranslation\services\Reporting;
 use supertext\crafttranslation\services\Translator;
 use supertext\crafttranslation\web\assets\translate\TranslateAsset;
@@ -50,19 +53,23 @@ use yii\base\Event;
  *
  * @property-read Translator $translator
  * @property-read Reporting $reporting
+ * @property-read Orders $orders
  * @method Settings getSettings()
  */
 class Plugin extends BasePlugin
 {
     public const PERMISSION = 'supertext-translation:translate';
 
-    public string $schemaVersion = '1.3.0';
+    /** Ordering professional translations costs money: a permission of its own. */
+    public const PERMISSION_ORDER = 'supertext-translation:order';
+
+    public string $schemaVersion = '1.5.0';
     public bool $hasCpSettings = true;
 
     public static function config(): array
     {
         return [
-            'components' => ['translator' => Translator::class, 'reporting' => Reporting::class],
+            'components' => ['translator' => Translator::class, 'reporting' => Reporting::class, 'orders' => Orders::class],
         ];
     }
 
@@ -78,7 +85,12 @@ class Plugin extends BasePlugin
             $event->permissions[] = [
                 'heading' => 'Supertext',
                 'permissions' => [
-                    self::PERMISSION => ['label' => Craft::t('supertext-translation', 'Translate content with Supertext')],
+                    self::PERMISSION => [
+                        'label' => Craft::t('supertext-translation', 'Translate content with Supertext'),
+                        'nested' => [
+                            self::PERMISSION_ORDER => ['label' => Craft::t('supertext-translation', 'Order professional translations (paid)')],
+                        ],
+                    ],
                 ],
             ];
         });
@@ -86,6 +98,7 @@ class Plugin extends BasePlugin
         // Utilities → Supertext images (localized images kept when translations are overwritten).
         Event::on(Utilities::class, Utilities::EVENT_REGISTER_UTILITIES, function (RegisterComponentTypesEvent $event) {
             $event->types[] = ImagesUtility::class;
+            $event->types[] = OrdersUtility::class;
         });
 
         foreach ([Entry::class, Category::class, Asset::class] as $type) {
@@ -117,6 +130,12 @@ class Plugin extends BasePlugin
     {
         /** @var Translator */
         return $this->get('translator');
+    }
+
+    public function getOrders(): Orders
+    {
+        /** @var Orders */
+        return $this->get('orders');
     }
 
     public function getReporting(): Reporting
@@ -188,6 +207,10 @@ class Plugin extends BasePlugin
             'reportsEnabled' => $reporting->enabled(),
             'reportsForced' => ApiReporting::forcedByEnvironment(),
             'pingUrl' => $reporting->callbackUrl($reporting->siteUrl()),
+            'ordersConfigured' => $settings->ordersConfigured(),
+            'orderCallbackUrl' => $this->getOrders()->callbackUrl(),
+            'accountSettingsUrl' => OrderClient::ACCOUNT_SETTINGS_URL,
+            'defaultServiceId' => OrderClient::DEFAULT_SERVICE_ID,
         ]);
     }
 
@@ -213,6 +236,7 @@ class Plugin extends BasePlugin
             'elementId' => $element->getCanonicalId(),
             'siteId' => $element->siteId,
             'below' => $element instanceof GlobalSet,
+            'canOrder' => Craft::$app->getUser()->checkPermission(self::PERMISSION_ORDER),
         ]);
     }
 }

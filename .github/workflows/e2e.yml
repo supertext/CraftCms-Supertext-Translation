@@ -115,11 +115,15 @@ jobs:
         env:
           SUPERTEXT_API_KEY: ${{ secrets.SUPERTEXT_API_KEY }}
         run: |
+          # Professional translation orders go to the stand-in's order API (port 8766): never real, paid orders.
+          (cd tests/docs && PORT=8766 nohup node stand-in.mjs > ../../stand-in-orders.log 2>&1 &)
           # Version reports off: CI runs are no installations for the Commando Center.
           docker run -d --name demo-live --network host \
             -e PORT=8081 -e PRIMARY_SITE_URL="$LIVE_URL/" -e CRAFT_SECURITY_KEY \
             -e DATABASE_URL="$PG_SERVER" -e CRAFT_DEMO_DB_NAME=craft_live \
             -e SUPERTEXT_API_KEY -e SUPERTEXT_VERSION_REPORTS=0 \
+            -e SUPERTEXT_ACCOUNT_EMAIL=e2e@example.com -e SUPERTEXT_ORDER_API_KEY=e2e-order-key \
+            -e SUPERTEXT_ORDER_URL=http://127.0.0.1:8766/order/ \
             -e DEMO_ADMIN_EMAIL -e DEMO_ADMIN_PASSWORD -e DEMO_EDITOR_EMAIL -e DEMO_EDITOR_PASSWORD \
             supertext-craft-demo
           timeout 300 sh -c "until curl -sf -o /dev/null $LIVE_URL/admin/login; do sleep 3; done" || { docker logs demo-live; exit 1; }
@@ -144,6 +148,7 @@ jobs:
           EDITOR_PASSWORD: ${{ env.DEMO_EDITOR_PASSWORD }}
           ADMIN_EMAIL: ${{ env.DEMO_ADMIN_EMAIL }}
           ADMIN_PASSWORD: ${{ env.DEMO_ADMIN_PASSWORD }}
+          ORDER_STAND_IN: '1'
         run: node live.mjs
 
       # The platform API (API v2, *Classic API* off) with its own workspace key. Reports without
@@ -222,6 +227,7 @@ jobs:
           mkdir -p e2e-debug
           cp -r tests/e2e/artifacts e2e-debug/ 2>/dev/null || true
           cp tests/docs/stand-in.log e2e-debug/ 2>/dev/null || true
+          cp stand-in-orders.log e2e-debug/ 2>/dev/null || true
           for c in demo-live demo-docs; do docker logs "$c" > "e2e-debug/$c.log" 2>&1 || true; done
           for c in demo-live demo-docs; do docker exec "$c" sh -c 'tail -n 300 /app/demo/project/storage/logs/*.log' > "e2e-debug/$c-craft.log" 2>&1 || true; done
 

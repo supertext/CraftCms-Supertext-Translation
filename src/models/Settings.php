@@ -11,6 +11,7 @@ namespace supertext\crafttranslation\models;
 use craft\base\Model;
 use craft\helpers\App;
 use supertext\crafttranslation\api\Languages;
+use supertext\crafttranslation\api\OrderClient;
 use supertext\crafttranslation\api\SupertextClient;
 use supertext\crafttranslation\helpers\Slugs;
 
@@ -85,6 +86,18 @@ class Settings extends Model
      */
     public array $languages = [];
 
+    /**
+     * Professional translation: the Supertext account's email (Basic auth user of the order API), normally an
+     * environment variable reference. Empty (or an unset variable) = no professional translations.
+     */
+    public string $orderEmail = '$SUPERTEXT_ACCOUNT_EMAIL';
+
+    /** Professional translation: the account's Order API Key (Supertext account settings), normally an environment variable reference. */
+    public string $orderApiKey = '$SUPERTEXT_ORDER_API_KEY';
+
+    /** Professional translation: the Supertext ServiceId whose translation types are offered (BASIC, PREMIUM, CREATIVE). */
+    public int $serviceId = OrderClient::DEFAULT_SERVICE_ID;
+
     /** Seconds to wait for one translation. */
     public int $timeout = 180;
 
@@ -96,6 +109,37 @@ class Settings extends Model
         $value = App::parseEnv($this->apiKey);
 
         return SupertextClient::normalizeKey(\is_string($value) ? $value : '');
+    }
+
+    public function getOrderEmail(): string
+    {
+        $value = App::parseEnv($this->orderEmail);
+
+        return \is_string($value) && !str_starts_with($value, '$') ? trim($value) : '';
+    }
+
+    public function getOrderApiKey(): string
+    {
+        $value = App::parseEnv($this->orderApiKey);
+
+        return \is_string($value) && !str_starts_with($value, '$') ? trim($value) : '';
+    }
+
+    /** Professional translations are set up: account email and Order API Key. */
+    public function ordersConfigured(): bool
+    {
+        return $this->getOrderEmail() !== '' && $this->getOrderApiKey() !== '';
+    }
+
+    /**
+     * The order API's address: `SUPERTEXT_ORDER_URL` on the server (stand-ins in tests), else www.supertext.com
+     * (or the staging/testing site with the environment Staging/Testing).
+     */
+    public function getOrderBaseUrl(): string
+    {
+        $value = App::env('SUPERTEXT_ORDER_URL');
+
+        return OrderClient::baseUrlFor($this->environment, \is_string($value) ? $value : '');
     }
 
     public function getBaseUrl(): string
@@ -223,7 +267,8 @@ class Settings extends Model
             [['saveMode'], 'in', 'range' => [self::SAVE_DRAFT, self::SAVE_DIRECT]],
             [['translateSlugs'], 'in', 'range' => Slugs::MODES],
             [['timeout'], 'integer', 'min' => 10, 'max' => 1800],
-            [['apiKey', 'apiUrl', 'reviewUrl'], 'string'],
+            [['apiKey', 'apiUrl', 'reviewUrl', 'orderEmail', 'orderApiKey'], 'string'],
+            [['serviceId'], 'integer', 'min' => 1],
             [['versionReports', 'saveAsDrafts', 'translateLinks', 'classicApi'], 'boolean'],
             [['languages'], 'validateLanguages'],
         ];

@@ -33,7 +33,7 @@ php craft up
 
 ### Uninstall
 
-*Settings → Plugins → Supertext Translation → Uninstall* (or `php craft plugin/uninstall supertext-translation`), then `composer remove supertext/craft-supertext-translation`. Translations already made are normal entry content and stay; only the plugin's tables (last translations, recorded images, the reporter's state) and settings are removed.
+*Settings → Plugins → Supertext Translation → Uninstall* (or `php craft plugin/uninstall supertext-translation`), then `composer remove supertext/craft-supertext-translation`. Translations already made are normal entry content and stay; only the plugin's tables (last translations, recorded images, professional translation orders, the reporter's state) and settings are removed. Open professional translation orders keep running at Supertext, but their translations can't be written back any more.
 
 ## API key
 
@@ -123,6 +123,29 @@ Turn it on per language for the site that is translated **into** (*Settings → 
 - *Export for translation* and *Import translation* don't use the review service. The automatic API key check and *Test connection* still go directly to Supertext.
 - **Review service address** (in the plugin settings) is Supertext's review service by default. Leave it as it is unless Supertext gives you another address; empty turns Translation review off for every site. `SUPERTEXT_REVIEW_URL` in the server's environment wins over the setting (also when empty).
 
+## Professional translation
+
+Besides AI translation, editors can order translations by **Supertext's professional translators** from the Supertext box (*Order professional translation*): they get a price with Supertext's delivery options, order, and the finished translation comes back by itself and is written into the site. This uses Supertext's order API with your **Supertext account**, not the AI API key, and **every order costs money** (billed to that account like an order on supertext.com).
+
+To set it up, in *Settings → Plugins → Supertext Translation* → **Professional translation**:
+
+1. **Account email**: the email address you sign in to supertext.com with. No Supertext account yet? [Create one at supertext.com](https://www.supertext.com/person/en/account/signin).
+2. **Order API Key**: you find it in your [Supertext account settings](https://www.supertext.com/services/customer/accountsettings). It isn't the API key for AI translation.
+
+Both default to the environment variables **`SUPERTEXT_ACCOUNT_EMAIL`** and **`SUPERTEXT_ORDER_API_KEY`** (`$SUPERTEXT_ACCOUNT_EMAIL`, `$SUPERTEXT_ORDER_API_KEY`): set those in `.env` and there's nothing to type in, and the key stays out of the project config. Professional translation is off while either is empty; the settings page says whether it's set up.
+
+3. Give the editors who may order the permission **Supertext → Translate content with Supertext → Order professional translations (paid)** (*Settings → Users → User Groups*). Without it, the section isn't shown. Ordering also needs the same view and save permissions as translating (each target site, the section).
+4. **Supertext must reach your site**: when a translation is done, Supertext posts it to `https://<your primary site>/actions/supertext-translation/orders/callback` (shown on the settings page; with `omitScriptNameInUrls` off, `index.php?p=actions/…`). Requests there are only acted on when they carry a reference signed with your site's security key (`CRAFT_SECURITY_KEY`), so nobody else can write into your site; changing the security key breaks the callbacks of orders that are still open. A site that can't be reached from the internet (local development, a protected staging server) gets its translations with **Update status** under *Utilities → Supertext orders*.
+
+How it works:
+
+- *Get price* uploads the entry's texts per target site to Supertext (the same HTML file as *Export for translation*) and asks for a price; nothing is ordered yet. *Order* places one Supertext order per site.
+- The translation types come from Supertext (by default **ServiceId** 46: *Translation BASIC*, *PREMIUM*, *CREATIVE*) in the editor's control panel language, cached for 12 hours. Change the ServiceId only when Supertext gives you another one.
+- *Supertext API* *Staging* or *Testing* sends orders to `staging.supertext.com` or `testing.supertext.com` instead of `www.supertext.com` (for Supertext's own tests).
+- The finished translation replaces the target site's texts (a new revision; with *Save translations as drafts* on, a draft). It is written once per order.
+- One open order per entry and site: a site with an order on its way can't be ordered again until its translation is written.
+- *Utilities → Supertext orders* lists every order with its price, delivery, status and a link to the order on supertext.com (needs the *Utilities → Supertext orders* permission; *Update status* also needs *Order professional translations*).
+
 ## Which fields are translated
 
 The plugin translates **entries, categories, global sets and assets**, and the fields that are translatable in Craft: their **Translation Method** (in the field's settings, or the field layout override) is anything but *Not translatable*. Fields that are the same in every site are left alone. Supported field types: Plain Text, CKEditor (and Redactor, with the entries nested in CKEditor), Matrix (the fields of its nested entries), Table (text columns), Link (label, title text, ARIA label) and SEOmatic's *SEO Settings* (texts written by hand), plus titles, slugs and the assets' alternative text. Asset alternative texts are translated only if the volume's *Alternative Text Translation Method* isn't *Not translatable* (new volumes start with *Not translatable*). Details in the [user guide](USER_GUIDE.md#what-is-translated).
@@ -132,6 +155,7 @@ The plugin translates **entries, categories, global sets and assets**, and the f
 Editors need, in their user group (*Settings → Users → User Groups*):
 
 - **Supertext → Translate content with Supertext** (called *Translate entries with Supertext* before; the permission is the same)
+- **Order professional translations (paid)**, nested under it, only for those who may order professional translations (they cost money, see [Professional translation](#professional-translation))
 - *Access the control panel*, *Edit* permission for **each site** they translate into (*Sites → Edit "Deutsch"*, …)
 - The section's *View entries* and *Save entries* (and *View/Save other authors' entries* if the entries aren't theirs); for categories, global sets and assets the matching permissions of the category group (*Save categories*), global set (*Edit "Footer"*) or volume (*Save assets*, and *Save assets uploaded by other users*)
 
@@ -155,6 +179,9 @@ All settings are in *Settings → Plugins → Supertext Translation* and stored 
 | Translate page addresses (slugs) | Only the first time | When a translation changes the target site's slug: *Only the first time* (while the site still has the source's slug; translating again keeps the site's slug, so a live page's address doesn't change), *Always* (also when overwriting a translation; old links and bookmarks to the page stop working) or *Never*. Links Supertext writes into other content follow the page either way. |
 | Point links to the translated pages | On | Links to this website's own entries and categories (reference tags in CKEditor text and Link fields, and addresses of the source site's pages) point to the same page in the target site. Off: links stay as in the source. |
 | Timeout | 180 | Seconds to wait for the translation of one site. |
+| Account email | `$SUPERTEXT_ACCOUNT_EMAIL` | Professional translation: the email of your Supertext account, or an environment variable reference. See [Professional translation](#professional-translation). |
+| Order API Key | `$SUPERTEXT_ORDER_API_KEY` | Professional translation: the Order API Key from your [Supertext account settings](https://www.supertext.com/services/customer/accountsettings), or an environment variable reference. |
+| ServiceId | 46 | Professional translation: which translation types are offered (46: BASIC, PREMIUM, CREATIVE). |
 | Send version information to Supertext | On | See [Version information and the API key check](#version-information-and-the-api-key-check). The environment variable `SUPERTEXT_VERSION_REPORTS=0` (or `false`, `off`, `no`) on the server turns it off regardless of the setting (`1` turns it on). |
 
 ![The Saving section of the settings: Save translations as drafts (off), Point links to the translated pages (on), Translate page addresses (slugs) set to Only the first time and the note about images in CKEditor text](images/13-settings-saving.png)
@@ -194,6 +221,10 @@ The index action *Translate with Supertext* (entries, categories, assets) transl
 
 | Symptom | Cause and fix |
 | --- | --- |
+| No *Order professional translation* in the Supertext box | The user group lacks *Order professional translations (paid)* (nested under *Translate content with Supertext*). |
+| *Professional translations are not set up yet* | *Account email* or *Order API Key* is empty, or its environment variable (`SUPERTEXT_ACCOUNT_EMAIL`, `SUPERTEXT_ORDER_API_KEY`) isn't set on this server. |
+| *Supertext rejected the account email or the Order API Key* | Wrong email or key, or a key of another environment. Copy the Order API Key again from the [Supertext account settings](https://www.supertext.com/services/customer/accountsettings). |
+| An order is done at Supertext but the translation isn't in the site | Supertext couldn't reach the callback address (site not public, firewall, basic auth in front of the site) or the security key changed since the order. Click **Update status** under *Utilities → Supertext orders*; an error there is shown below the status. |
 | No Supertext box on the edit page | Craft has only one site, the entry (category, global set, asset) exists in only one site, or the user lacks the *Translate content with Supertext* permission. The box is in the sidebar; on global sets it's below the fields. |
 | *Supertext is not set up yet* | The API key setting is empty or its environment variable isn't set on this server. |
 | *Authentication failed. Please check the Supertext API key.* | Wrong or revoked key, or a key for another environment (*Live* vs *Staging*). Use *Test connection*. |

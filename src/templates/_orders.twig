@@ -1,0 +1,53 @@
+{# Utilities → Supertext orders (utilities/OrdersUtility). #}
+<p>{{ 'Professional translations ordered from Supertext. When Supertext has finished a translation, it is written into the site automatically. If your site can’t be reached from the internet, use Update status.'|t('supertext-translation') }}</p>
+
+{% if rows is empty %}
+    <p class="light">{{ 'No professional translations ordered yet. Order them in the Supertext box of an entry, category, global set or asset.'|t('supertext-translation') }}</p>
+{% else %}
+    <table class="data fullwidth">
+        <thead>
+            <tr>
+                <th>{{ 'Ordered'|t('supertext-translation') }}</th>
+                <th>{{ 'Content'|t('supertext-translation') }}</th>
+                <th>{{ 'Into'|t('supertext-translation') }}</th>
+                <th>{{ 'Translation type'|t('supertext-translation') }}</th>
+                <th>{{ 'Price'|t('supertext-translation') }}</th>
+                <th>{{ 'Status'|t('supertext-translation') }}</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+                <tr>
+                    <td>{{ row.ordered|date('short') }}</td>
+                    <td>{% if row.editUrl %}<a href="{{ row.editUrl }}">{{ row.title }}</a>{% else %}{{ row.title }}{% endif %}</td>
+                    <td>{{ row.site }}</td>
+                    <td>{{ row.type }}<div class="light smalltext">{{ row.delivery }}{% if row.due %} · {{ 'Due {date}'|t('supertext-translation', { date: row.due|date('short') }) }}{% endif %}</div></td>
+                    <td>{% if row.price is not null %}{{ row.currency }} {{ row.price }}{% endif %}<div class="light smalltext">{{ '{count} words'|t('supertext-translation', { count: row.wordCount ?? 0 }) }}</div></td>
+                    <td>
+                        {% if row.written %}
+                            <span class="status-label green"><span class="status green"></span><span class="status-label-text">{{ 'Written into the site'|t('supertext-translation') }}</span></span>
+                        {% elseif row.status == 'failed' %}
+                            <span class="status-label red"><span class="status red"></span><span class="status-label-text">{{ 'Not ordered'|t('supertext-translation') }}</span></span>
+                        {% else %}
+                            <span class="status-label orange"><span class="status orange"></span><span class="status-label-text">{{ row.status == 'ordered' ? 'Ordered'|t('supertext-translation') : row.status }}</span></span>
+                        {% endif %}
+                        {% if row.orderId %}<div class="smalltext"><a href="{{ row.url }}" target="_blank" rel="noopener">{{ 'Supertext order {id}'|t('supertext-translation', { id: row.orderId }) }}</a></div>{% endif %}
+                        {% if row.error %}<div class="error smalltext">{{ row.error }}</div>{% endif %}
+                    </td>
+                    <td>
+                        {% if canOrder and configured and row.orderId and not row.written %}
+                            <form method="post" accept-charset="UTF-8">
+                                {{ actionInput('supertext-translation/orders/refresh') }}
+                                {{ csrfInput() }}
+                                {{ redirectInput('utilities/supertext-orders') }}
+                                {{ hiddenInput('id', row.id) }}
+                                <button type="submit" class="btn small">{{ 'Update status'|t('supertext-translation') }}</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endif %}

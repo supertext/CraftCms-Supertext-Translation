@@ -40,6 +40,10 @@ grep > /dev/null 'Version report to Supertext: sent' /tmp/check.log
 ping=$(curl -s "http://127.0.0.1:$PORT/actions/supertext-translation/ping?challenge=ci-challenge-0123456789")
 test "$ping" = '{"ok":true,"plugin":"CraftCms-Supertext-Translation","challenge":"ci-challenge-0123456789"}'
 test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/actions/supertext-translation/ping?challenge=bad")" = 400
+# Professional translation: the orders table exists, and the public callback acts only on signed ReferenceData.
+test "$(sql "select count(*) from supertext_orders")" = "0"
+test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"Id":1,"ReferenceData":"craft-order:00000000-0000-0000-0000-000000000000:0000000000000000000000000000000000000000000000000000000000000000","Status":"Completed"}' "http://127.0.0.1:$PORT/actions/supertext-translation/orders/callback")" = 403
+test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/actions/supertext-translation/orders/callback")" = 405
 reports=$(curl -sf http://127.0.0.1:8765/reports)
 grep -qF '"event":"installed"' <<< "$reports"
 grep -qF '"event":"check"' <<< "$reports"

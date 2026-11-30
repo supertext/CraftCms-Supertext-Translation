@@ -333,6 +333,37 @@ if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
 	const siteName = (await q('SELECT name FROM sites WHERE id = $1', [site.id]))[0]?.name;
 	check(`drafts: a draft "Supertext: ${siteName}" with the translation`, drafts.some((d) => d.name === `Supertext: ${siteName}` && d.title), JSON.stringify(drafts));
 	await setDrafts(false);
+
+	// --- Professional translation against the stand-in's order API (ORDER_STAND_IN: the container has
+	// SUPERTEXT_ORDER_URL set to it): price, order with two clicks, the stand-in's callback writes it back.
+	if (process.env.ORDER_STAND_IN) {
+		await admin.goto(`${B}/admin/content/entries/articles/${article.id}?site=${sourceSite.handle}`);
+		const box = admin.locator('[data-supertext]').first();
+		await box.locator('.st-order summary').click();
+		await box.locator('#st-order-type').waitFor({ timeout: 60_000 });
+		await box.locator(`#st-order-${site.id}`).check();
+		await box.locator('.st-quote').click();
+		const place = box.locator('.st-place');
+		await place.waitFor({ timeout: 120_000 });
+		check('orders: the quote shows delivery options with prices', (await box.locator('.st-delivery').count()) > 0 && /\d/.test(await box.locator('.st-quote-result').textContent()));
+		await place.click();
+		check('orders: the first click only asks for confirmation', /Confirm paid order/.test(await place.textContent()) && (await q('SELECT count(*)::int AS n FROM supertext_orders'))[0].n === 0);
+		await place.click();
+		await box.locator('.st-order-results li').first().waitFor({ timeout: 120_000 });
+		check('orders: ordered', (await box.locator('.st-order-results li.ok').count()) === 1, await box.locator('.st-order-results').textContent());
+		let order;
+		for (let i = 0; i < 30; i++) {
+			[order] = await q('SELECT status, "dateWritten", imported, error FROM supertext_orders WHERE "elementId" = $1 AND "targetSiteId" = $2 ORDER BY id DESC LIMIT 1', [article.id, site.id]);
+			if (order?.dateWritten || order?.error) break;
+			await new Promise((r) => setTimeout(r, 1000));
+		}
+		check('orders: the callback wrote the translation into the site', Boolean(order?.dateWritten) && order.imported > 0 && !order.error, JSON.stringify(order));
+		check('orders: the status is the one from the callback', order?.status === 'Completed', order?.status);
+		const forged = await fetch(`${B}/actions/supertext-translation/orders/callback`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Id: 1, ReferenceData: 'craft-order:x', Status: 'Completed' }) });
+		check('orders: a callback without a valid signature is refused', forged.status === 403, String(forged.status));
+	} else {
+		console.log('note: ORDER_STAND_IN not set, the professional translation check is skipped');
+	}
 	await admin.close();
 } else {
 	console.log('note: ADMIN_EMAIL / ADMIN_PASSWORD not set, the drafts check is skipped');

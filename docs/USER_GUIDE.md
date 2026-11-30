@@ -113,6 +113,23 @@ The summary shows, per entry and site:
 
 Texts that weren't imported keep their current value in the target site. Errors: *This file isn't a valid XLIFF or HTML translation file*, *This file wasn't exported by the Supertext plugin, or its header was removed*, *The file is too large (at most 10 MB)*, *This file belongs to another system (…)* (exported by another Supertext plugin), *The content this file was exported from no longer exists*, *The site has no language …* (the site was deleted or the content isn't available in it any more), *You are not allowed to edit this content in this site.*
 
+## Order a professional translation
+
+Besides the AI translation, you can have an entry (category, global set, image) translated by **Supertext's professional translators**. The translation comes back by itself when it's done and is saved into the site, like an AI translation. **Ordering costs money**: you only see this if your user group has the permission *Order professional translations (paid)*, and you can order once your administrator has set up professional translations.
+
+Open the entry in the site you translate **from** and save your changes first: Supertext gets the saved version. In the Supertext box, open **Order professional translation**:
+
+1. Tick the sites under **Into**. A site that already has an order on its way is marked *Ordered* and can't be ticked.
+2. Choose the **Translation type** (for example *Translation BASIC*, *PREMIUM* or *CREATIVE*; the line below it says what it is for).
+3. Click **Get price**. Supertext counts the words and shows its **delivery options** with price and date (*by …*); the usual one is preselected. For several sites the prices are added up, and only the options available for all of them are shown.
+4. Choose a delivery option and click **Order**. The button changes to *Confirm paid order: CHF …*: click it again to place the order. Each site gets its own Supertext order (*ordered (Supertext order 12345)*).
+
+Changing the sites or the translation type after *Get price* clears the price: get a new one. A price is valid for two hours.
+
+**When the translation is done**, Supertext sends it back and it is written into the target site: as a new revision, with the same rules as an AI translation (Matrix, CKEditor formatting, links, *Save translations as drafts*). It replaces the site's texts, since you ordered it for that site. The **Orders** list at the top of the section shows each order with its status (*Ordered*, Supertext's own status, *Written into the site*) and links to the order on supertext.com. All orders of the site are under *Utilities → Supertext orders*; there you can also **Update status** if a finished translation hasn't arrived (for example on a site that can't be reached from the internet).
+
+Texts that you change in the source after ordering are still written with the translation of the version you ordered.
+
 ## Translate many entries at once
 
 In the list of entries (or categories, or assets), select items, open the **actions menu** (gear icon) and choose **Translate with Supertext**. Each selected item is translated from the site the list shows into all its other sites, in the background. Sites that already have their own text are skipped; to overwrite them, use the box on the item's page.
@@ -160,6 +177,11 @@ Empty fields are skipped.
 | *Supertext offers no formal or informal tone for this language.* | The form of address set for this site isn't available in its language (e.g. English). Ask your administrator to set it to *Default*. |
 | *Too many requests to Supertext. Please try again shortly.* | Supertext was busy; try again in a moment. |
 | *Timed out waiting for the Supertext translation.* / *The Supertext service is currently unavailable.* | Supertext took too long or is unavailable. Try again later. |
+| *Order professional translation* is missing | Your user group lacks the permission *Order professional translations (paid)*. Ask your administrator. |
+| *Professional translations are not set up yet: …* | The account email or the Order API Key is missing in the plugin settings. Ask your administrator. |
+| *…: a professional translation is already on its way.* | That site already has an open order for this entry; wait until it's written into the site. |
+| *The price is no longer valid. Get a new price.* | More than two hours passed since *Get price*, or you already ordered with it. Click *Get price* again. |
+| *Supertext rejected the account email or the Order API Key.* | The credentials for professional translations are wrong. Ask your administrator. |
 | *The translation could not be saved: …* | Craft refused to save the translated version (e.g. a required field is empty in that site). The reason follows. |
 
 Errors are shown per site: if one site fails, the others are still translated and saved.

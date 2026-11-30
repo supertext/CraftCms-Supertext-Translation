@@ -201,6 +201,51 @@
 
 <hr>
 
+<h2>{{ 'Professional translation'|t('supertext-translation') }}</h2>
+<p>{{ 'Order translations by Supertext\'s professional translators from the Supertext box: get a price, choose the delivery and order. When the translation is done, Supertext sends it back and it is written into the site. Ordering costs money: only users with the permission “Order professional translations (paid)” see it.'|t('supertext-translation') }}</p>
+
+{{ forms.autosuggestField({
+    label: 'Account email'|t('supertext-translation'),
+    instructions: 'The email address you sign in to supertext.com with. Use an environment variable such as `$SUPERTEXT_ACCOUNT_EMAIL`. No Supertext account yet? <a href="{signupUrl}" target="_blank" rel="noopener">Create one at supertext.com</a>.'|t('supertext-translation', {
+        signupUrl: 'https://www.supertext.com/person/en/account/signin',
+    }),
+    id: 'orderEmail',
+    name: 'orderEmail',
+    value: settings.orderEmail,
+    suggestEnvVars: true,
+}) }}
+
+{{ forms.autosuggestField({
+    label: 'Order API Key'|t('supertext-translation'),
+    instructions: 'You find it in your <a href="{accountUrl}" target="_blank" rel="noopener">Supertext account settings</a>. Use an environment variable such as `$SUPERTEXT_ORDER_API_KEY` so the key stays out of the project config. It isn\'t the API key for AI translation above.'|t('supertext-translation', {
+        accountUrl: accountSettingsUrl,
+    }),
+    id: 'orderApiKey',
+    name: 'orderApiKey',
+    value: settings.orderApiKey,
+    suggestEnvVars: true,
+}) }}
+
+{{ forms.textField({
+    label: 'ServiceId'|t('supertext-translation'),
+    instructions: 'Which translation types are offered (default {default}: BASIC, PREMIUM, CREATIVE). Only change it when Supertext gives you another ServiceId.'|t('supertext-translation', { default: defaultServiceId }),
+    id: 'serviceId',
+    name: 'serviceId',
+    value: settings.serviceId,
+    type: 'number',
+    min: 1,
+    size: 6,
+}) }}
+
+<p class="{{ ordersConfigured ? 'success' : 'light' }}">
+    {{ ordersConfigured
+        ? 'Professional translations are set up.'|t('supertext-translation')
+        : 'Professional translations are off until the account email and the Order API Key are set.'|t('supertext-translation') }}
+</p>
+<p class="light">{{ 'Supertext sends finished translations to:'|t('supertext-translation') }} <code>{{ orderCallbackUrl }}</code> {{ '(must be reachable from the internet; otherwise use Update status under Utilities → Supertext orders)'|t('supertext-translation') }}</p>
+
+<hr>
+
 {{ forms.lightswitchField({
     label: 'Send version information to Supertext'|t('supertext-translation'),
     instructions: 'Sends the site URL and the versions of this plugin, the CMS and the runtime to Supertext when you save these settings and after an update, so Supertext support can see which version you run. No content, no API key and no personal data are sent.'|t('supertext-translation'),
