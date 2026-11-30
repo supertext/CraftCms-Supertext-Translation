@@ -14,10 +14,15 @@ use supertext\crafttranslation\sdk\V1\HtmlDocument;
 use supertext\crafttranslation\sdk\V1\Protocol;
 use supertext\crafttranslation\sdk\V1\Segment;
 use supertext\crafttranslation\sdk\V1\SupertextException as SdkException;
+use supertext\crafttranslation\sdk\V2\Client as ClientV2;
+use supertext\crafttranslation\sdk\V2\Protocol as ProtocolV2;
+use supertext\crafttranslation\sdk\V2\SupertextException as SdkExceptionV2;
 
 /**
- * Supertext AI file translation API v1 (https://api.supertext.com/v1/), through the
- * Supertext PHP SDK bundled in lib/supertext-sdk (namespace supertext\crafttranslation\sdk\V1).
+ * Supertext's APIs through the Supertext PHP SDK bundled in lib/supertext-sdk: the *Classic API*
+ * (AI file translation API v1, https://api.supertext.com/v1/, namespace sdk\V1, the default) or,
+ * with *Classic API* off, Supertext's platform API (API v2, https://api-platform.supertext.com/v1/,
+ * workspace keys sent as `Bearer`, namespace sdk\V2: texts go as text requests).
  *
  * The SDK does the protocol (upload one HTML document, poll its status, download the
  * translation, delete the file), the auth header, HTTP 429 retries and the data-st-id
@@ -30,13 +35,16 @@ use supertext\crafttranslation\sdk\V1\SupertextException as SdkException;
 final class SupertextClient
 {
     public const LIVE = Protocol::LIVE_BASE_URL;
+    /** The platform API (API v2). */
+    public const LIVE_V2 = ProtocolV2::LIVE_BASE_URL;
     public const STAGING = 'https://api.staging.supertext.com/v1/';
     public const TESTING = 'https://api.testing.supertext.com/v1/';
 
     /**
      * Supertext's review service (translation proxy of Supertext Localization Review). It speaks the
      * same API and forwards to the live Supertext API, keeping every translation so reviewers can
-     * correct them on the website. Used for sites with *Translation review* on.
+     * correct them on the website. Used for sites with *Translation review* on, with the Classic API
+     * only (it speaks API v1).
      */
     public const REVIEW_URL = 'https://localizationreview-production.up.railway.app/v1/';
 
@@ -67,7 +75,28 @@ final class SupertextClient
         SdkException::UNSUPPORTED_FEATURE => ['unsupported_feature', 'Supertext offers no formal or informal tone for this language. Set its form of address to Default in the plugin settings (Languages).'],
     ];
 
-    private readonly Client $sdk;
+    /** API v2 error code → [plugin reason, English message]; the shared ones as for API v1. */
+    private const REASONS_V2 = [
+        SdkExceptionV2::MISSING_API_KEY => ['no_api_key', 'No Supertext API key is configured.'],
+        SdkExceptionV2::AUTHENTICATION_FAILURE => ['auth_failed', 'Authentication failed. Please check the Supertext API key.'],
+        SdkExceptionV2::INSUFFICIENT_CREDIT => ['insufficient_credit', 'Your Supertext credit is used up. Please top up your Supertext account.'],
+        SdkExceptionV2::INVALID_REQUEST => ['invalid_request', 'Supertext refused the request. Check the Supertext language and the form of address in the plugin settings (Languages).'],
+        SdkExceptionV2::UNSUPPORTED_LANGUAGE => ['unsupported_language', 'The language %s has no Supertext language yet. Ask your administrator to choose it under Settings → Plugins → Supertext Translation → Languages (Supertext language).'],
+        SdkExceptionV2::NOT_FOUND => ['not_found', 'The requested Supertext resource was not found.'],
+        SdkExceptionV2::PAYLOAD_TOO_LARGE => ['too_large', 'The content is too large for Supertext to translate in one go.'],
+        SdkExceptionV2::TOO_MANY_REQUESTS => ['rate_limited', 'Too many requests to Supertext. Please try again shortly.'],
+        SdkExceptionV2::SERVICE_UNAVAILABLE => ['unavailable', 'The Supertext service is currently unavailable.'],
+        SdkExceptionV2::UNEXPECTED_STATUS => ['http_error', 'Supertext answered with HTTP %s.'],
+        SdkExceptionV2::CONFLICT => ['http_error', 'Supertext answered with HTTP %s.'],
+        SdkExceptionV2::TRANSPORT_ERROR => ['unreachable', 'Could not reach Supertext: %s'],
+        SdkExceptionV2::TRANSLATION_ERROR => ['translation_failed', 'Supertext could not translate the document.'],
+        SdkExceptionV2::FILE_DELETED => ['deleted', 'The document was deleted at Supertext before it could be downloaded.'],
+        SdkExceptionV2::TIMEOUT => ['timeout', 'Timed out waiting for the Supertext translation.'],
+        SdkExceptionV2::INCOMPLETE_RESPONSE => ['empty', 'The translated document was empty.'],
+    ];
+
+    private readonly Client|ClientV2 $sdk;
+    private readonly bool $classic;
     private readonly string $apiKey;
 
     /** @var (\Closure(): self)|null builds the client for the review service (null: none) */
@@ -77,8 +106,10 @@ final class SupertextClient
     /**
      * @param callable(string $method, string $url, array<string, string> $headers, ?string $body): array{status: int, body: string, headers: array<string, string>} $transport
      * @param callable(float $seconds): void|null $sleep tests: the SDK's clock then counts the slept time
-     * @param string $reviewUrl     review service for sites with *Translation review* on ('' = none)
+     * @param string $reviewUrl     review service for sites with *Translation review* on ('' = none; Classic API only)
      * @param string $pluginVersion the plugin's version for the User-Agent ('' = name only)
+     * @param bool   $classic       *Classic API*: true = API v1 at $baseUrl; false = the platform API (API v2) at $baseUrlV2
+     * @param string $baseUrlV2     the platform API's base URL ('' = the live platform API)
      */
     public function __construct(
         string $apiKey,
@@ -89,11 +120,15 @@ final class SupertextClient
         ?callable $sleep = null,
         string $reviewUrl = '',
         string $pluginVersion = '',
+        bool $classic = true,
+        string $baseUrlV2 = '',
     ) {
+        $this->classic = $classic;
         $this->apiKey = self::normalizeKey($apiKey);
         $baseUrl = $baseUrl !== '' ? $baseUrl : self::LIVE;
         $reviewUrl = trim($reviewUrl);
-        $this->makeReviewClient = $reviewUrl === '' || rtrim($reviewUrl, '/') === rtrim($baseUrl, '/')
+        // The review service speaks API v1: with the platform API, translations go directly to Supertext.
+        $this->makeReviewClient = !$classic || $reviewUrl === '' || rtrim($reviewUrl, '/') === rtrim($baseUrl, '/')
             ? null
             : static fn (): self => new self($apiKey, $reviewUrl, $transport, $pollTimeout, $pollInterval, $sleep, '', $pluginVersion);
 
@@ -106,24 +141,46 @@ final class SupertextClient
             return $elapsed;
         };
 
-        $this->sdk = new Client(
-            $this->apiKey,
-            baseUrl: $baseUrl,
-            pollInterval: $pollInterval,
-            timeout: (float) $pollTimeout,
-            requestTimeout: 60.0,
-            // The plugin's version too, so Supertext and the review service see which release calls.
-            userAgent: self::USER_AGENT . ($pluginVersion !== '' ? '/' . $pluginVersion : ''),
-            transport: new CallableTransport($transport),
-            sleep: $sdkSleep,
-            clock: $clock,
-        );
+        // The plugin's version too, so Supertext and the review service see which release calls.
+        $userAgent = self::USER_AGENT . ($pluginVersion !== '' ? '/' . $pluginVersion : '');
+        $this->sdk = $classic
+            ? new Client(
+                $this->apiKey,
+                baseUrl: $baseUrl,
+                pollInterval: $pollInterval,
+                timeout: (float) $pollTimeout,
+                requestTimeout: 60.0,
+                userAgent: $userAgent,
+                transport: new CallableTransport($transport),
+                sleep: $sdkSleep,
+                clock: $clock,
+            )
+            : new ClientV2(
+                $this->apiKey,
+                baseUrl: $baseUrlV2 !== '' ? $baseUrlV2 : self::LIVE_V2,
+                pollInterval: $pollInterval,
+                timeout: (float) $pollTimeout,
+                requestTimeout: 60.0,
+                userAgent: $userAgent,
+                transport: new CallableTransport($transport),
+                sleep: $sdkSleep,
+                clock: $clock,
+            );
     }
 
-    /** Supertext shows the key as "Supertext-Auth-Key <key>"; accept it with or without that prefix. */
+    /**
+     * Supertext shows the key as "Supertext-Auth-Key <key>" (Classic API) or "Bearer <key>" (platform API
+     * documentation); accept it with or without either prefix.
+     */
     public static function normalizeKey(string $key): string
     {
-        return (string) preg_replace('/^Supertext-Auth-Key\s+/i', '', trim($key));
+        return (string) preg_replace('/^(?:Supertext-Auth-Key|Bearer)\s+/i', '', trim($key));
+    }
+
+    /** *Classic API* (API v1) or the platform API (API v2). */
+    public function isClassic(): bool
+    {
+        return $this->classic;
     }
 
     public static function baseUrlFor(string $environment, string $customEndpoint = ''): string
@@ -184,8 +241,10 @@ final class SupertextClient
     }
 
     /**
-     * Translates keyed segments, packed into as few documents as the size limit allows.
-     * A segment missing from Supertext's answer is left out of the result.
+     * Translates keyed segments. Classic API: packed into as few documents as the size limit allows;
+     * a segment missing from Supertext's answer is left out of the result. Platform API: text requests
+     * of up to 10,000 characters (HTML segments with tag handling html), a longer segment as an HTML
+     * file; blank segments are left out of the result, as with the Classic API.
      *
      * @param array<int, array{text: string, html: bool}> $segments
      * @return array<int, string> segment key => translation
@@ -198,6 +257,23 @@ final class SupertextClient
             if (!$item->isBlank()) {
                 $toSend[$key] = $item;
             }
+        }
+
+        if ($this->sdk instanceof ClientV2) {
+            if ($toSend === []) {
+                return [];
+            }
+            $sdk = $this->sdk;
+            /** @var array<int, string> $translated */
+            $translated = $this->call(fn (): array => $sdk->translateTexts(
+                $toSend,
+                $targetLanguage,
+                $sourceLanguage !== '' ? $sourceLanguage : null,
+                $politeness,
+                maxCharacters: min($maxCharacters, ProtocolV2::DEFAULT_MAX_TEXT_CHARACTERS),
+            ));
+
+            return $translated;
         }
 
         $result = [];
@@ -215,7 +291,7 @@ final class SupertextClient
         return $result;
     }
 
-    /** Cost-free check that the key is accepted. */
+    /** Cost-free check that the key is accepted (`GET features`, or `GET account` on the platform API). */
     public function validateApiKey(): void
     {
         $this->call(fn () => $this->sdk->validateApiKey());
@@ -244,7 +320,27 @@ final class SupertextClient
             return $fn();
         } catch (SdkException $e) {
             throw self::fromSdk($e);
+        } catch (SdkExceptionV2 $e) {
+            throw self::fromSdkV2($e);
         }
+    }
+
+    /** A platform API (API v2) error as this plugin's exception, with the reason Messages::of() translates. */
+    public static function fromSdkV2(SdkExceptionV2 $e): SupertextException
+    {
+        [$reason, $message] = self::REASONS_V2[$e->errorCode] ?? ['', $e->getMessage()];
+        $detail = (string) $e->detail;
+        $args = match ($e->errorCode) {
+            SdkExceptionV2::UNEXPECTED_STATUS, SdkExceptionV2::CONFLICT => [(int) $e->status],
+            SdkExceptionV2::TRANSPORT_ERROR => [$detail],
+            SdkExceptionV2::UNSUPPORTED_LANGUAGE => ['?'],
+            default => [],
+        };
+        if ($e->errorCode === SdkExceptionV2::TRANSPORT_ERROR) {
+            $detail = ''; // already in the message
+        }
+
+        return SupertextException::because($reason, $message, $args, (int) $e->status, $detail, $e);
     }
 
     /** An SDK error as this plugin's exception, with the reason Messages::of() translates. */

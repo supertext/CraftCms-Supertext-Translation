@@ -17,6 +17,8 @@ use supertext\crafttranslation\pluginhealth\ReporterState;
 use supertext\crafttranslation\sdk\Supertext;
 use supertext\crafttranslation\sdk\V1\Client;
 use supertext\crafttranslation\sdk\V1\Protocol;
+use supertext\crafttranslation\sdk\V2\Client as ClientV2;
+use supertext\crafttranslation\sdk\V2\Protocol as ProtocolV2;
 
 /**
  * Version reports to the Supertext Commando Center, the automatic API key check and the ping
@@ -68,6 +70,7 @@ final class Reporting
         callable $save,
         private readonly ?string $reportUrl = null,
         ?callable $now = null,
+        private readonly bool $classicApi = true,
     ) {
         $this->transport = $transport;
         $this->load = $load;
@@ -171,13 +174,23 @@ final class Reporting
         );
     }
 
-    /** The SDK's key check (GET features) against the configured API, through the plugin's transport. */
+    /**
+     * The SDK's key check against the configured API, through the plugin's transport: `GET features` with the
+     * Classic API, `GET account` with the platform API (`$apiBaseUrl` is then the platform API's address).
+     */
     private function keyChecker(): CallableKeyChecker
     {
         $baseUrl = $this->apiBaseUrl;
         $userAgent = self::PLUGIN_NAME . '/' . $this->pluginVersion;
         $transport = new CallableTransport($this->transport);
         $now = $this->now;
+
+        if (!$this->classicApi) {
+            return new CallableKeyChecker(
+                static fn (string $key) => (new ClientV2($key, $baseUrl, userAgent: $userAgent, transport: $transport, now: $now))->checkApiKey(),
+                [ProtocolV2::class, 'apiKeyFingerprint'],
+            );
+        }
 
         return new CallableKeyChecker(
             static fn (string $key) => (new Client($key, $baseUrl, userAgent: $userAgent, transport: $transport, now: $now))->checkApiKey(),

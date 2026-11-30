@@ -29,6 +29,8 @@ final class Messages
             'no_file_id' => Craft::t('supertext-translation', 'Supertext did not return a file id.'),
             'translation_failed' => Craft::t('supertext-translation', 'Supertext could not translate the document.'),
             'limit_exceeded' => Craft::t('supertext-translation', 'Your Supertext translation limit is exceeded. Please upgrade your subscription.'),
+            'insufficient_credit' => Craft::t('supertext-translation', 'Your Supertext credit is used up. Please top up your Supertext account.'),
+            'invalid_request' => Craft::t('supertext-translation', 'Supertext refused the request. Check the Supertext language and the form of address in the plugin settings (Languages).'),
             'deleted' => Craft::t('supertext-translation', 'The document was deleted at Supertext before it could be downloaded.'),
             'timeout' => Craft::t('supertext-translation', 'Timed out waiting for the Supertext translation.'),
             'empty' => Craft::t('supertext-translation', 'The translated document was empty.'),

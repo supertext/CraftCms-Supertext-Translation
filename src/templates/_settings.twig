@@ -13,6 +13,14 @@
     required: true,
 }) }}
 
+{{ forms.lightswitchField({
+    label: 'Classic API'|t('supertext-translation'),
+    instructions: 'On: Supertext\'s classic API, with an API key from supertext.com → Integrations → API. Off: Supertext\'s new platform API, with a workspace key (it starts with st_live_). The platform API doesn\'t keep links and lists as reliably yet, and Translation review works with the Classic API only.'|t('supertext-translation'),
+    id: 'classicApi',
+    name: 'classicApi',
+    on: settings.classicApi,
+}) }}
+
 {{ forms.selectField({
     label: 'Supertext API'|t('supertext-translation'),
     id: 'environment',

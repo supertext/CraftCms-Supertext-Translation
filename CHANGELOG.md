@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **Supertext's platform API**, as an option: the new setting **Classic API** below the API key is on by default, so nothing changes. Turn it off to translate through Supertext's new platform API with a workspace key (`st_live_…`): texts go to Supertext directly instead of as a document. It doesn't keep links and lists as reliably as the classic API yet, so check its translations before publishing; *Translation review* needs the Classic API. New messages: *Your Supertext credit is used up* and *Supertext refused the request*.
+
 ### Security
 
 - The Supertext box, translating and *Export for translation* check that the editor may view the content in its source site (Craft's own view permissions). Before, an editor with the Supertext permission could export the texts of entries in sections they can't view.
