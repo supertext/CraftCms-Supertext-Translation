@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- Settings: the help text of **Classic API** is shorter; it only says which key each API needs (the platform API's limits are in the installation guide).
+
 ## 1.4.0 — 2026-11-30
 
 ### Added
