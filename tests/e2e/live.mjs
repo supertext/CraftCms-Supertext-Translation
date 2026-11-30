@@ -341,7 +341,7 @@ if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
 		const box = admin.locator('[data-supertext]').first();
 		await box.locator('.st-order summary').click();
 		await box.locator('#st-order-type').waitFor({ timeout: 60_000 });
-		await box.locator(`#st-order-${site.id}`).check();
+		await box.locator(`label[for="st-order-${site.id}"]`).click(); // Craft draws the checkbox; the label takes the click
 		await box.locator('.st-quote').click();
 		const place = box.locator('.st-place');
 		await place.waitFor({ timeout: 120_000 });
