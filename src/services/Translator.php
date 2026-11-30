@@ -356,6 +356,8 @@ class Translator extends Component
             $settings->timeout,
             reviewUrl: $settings->getReviewUrl(),
             pluginVersion: Plugin::getInstance()->getVersion(),
+            classic: $settings->classicApi,
+            baseUrlV2: $settings->getBaseUrlV2(),
         );
     }
 

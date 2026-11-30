@@ -52,6 +52,7 @@ jobs:
     env:
       LIVE_URL: http://127.0.0.1:8081
       DOCS_URL: http://127.0.0.1:8082
+      LIVE_V2_URL: http://127.0.0.1:8083
       # The demo creates its database (CRAFT_DEMO_DB_NAME) on this server.
       PG_SERVER: postgresql://postgres:postgres@127.0.0.1:5432/postgres
     steps:
@@ -144,6 +145,31 @@ jobs:
           ADMIN_EMAIL: ${{ env.DEMO_ADMIN_EMAIL }}
           ADMIN_PASSWORD: ${{ env.DEMO_ADMIN_PASSWORD }}
         run: node live.mjs
+
+      # The platform API (API v2, *Classic API* off) with its own workspace key. Reports without
+      # failing the run: the live platform API doesn't keep links and lists reliably yet
+      # (docs/DEVELOPER.md → Supertext API protocol). Remove continue-on-error once it does.
+      - name: End-to-end test against the real platform API (API v2)
+        if: success() || failure()
+        continue-on-error: true
+        env:
+          SUPERTEXT_API_KEY_V2: ${{ secrets.SUPERTEXT_API_KEY_V2 }}
+        run: |
+          if [ -z "$SUPERTEXT_API_KEY_V2" ]; then
+            echo "::warning::Secret SUPERTEXT_API_KEY_V2 is not set: skipping the platform API (v2) test."
+            exit 0
+          fi
+          docker run -d --name demo-live-v2 --network host \
+            -e PORT=8083 -e PRIMARY_SITE_URL="$LIVE_V2_URL/" -e CRAFT_SECURITY_KEY \
+            -e DATABASE_URL="$PG_SERVER" -e CRAFT_DEMO_DB_NAME=craft_live_v2 \
+            -e SUPERTEXT_API_KEY="$SUPERTEXT_API_KEY_V2" -e SUPERTEXT_CLASSIC_API=0 -e SUPERTEXT_VERSION_REPORTS=0 \
+            -e DEMO_ADMIN_EMAIL -e DEMO_ADMIN_PASSWORD -e DEMO_EDITOR_EMAIL -e DEMO_EDITOR_PASSWORD \
+            supertext-craft-demo
+          timeout 300 sh -c "until curl -sf -o /dev/null $LIVE_V2_URL/admin/login; do sleep 3; done" || { docker logs demo-live-v2; exit 1; }
+          cd tests/e2e
+          CRAFT_URL="$LIVE_V2_URL" DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/craft_live_v2 \
+            EDITOR_EMAIL="$DEMO_EDITOR_EMAIL" EDITOR_PASSWORD="$DEMO_EDITOR_PASSWORD" \
+            ADMIN_EMAIL="$DEMO_ADMIN_EMAIL" ADMIN_PASSWORD="$DEMO_ADMIN_PASSWORD" node live.mjs
 
       # --- 2. Docs screenshots: real translations (stand-in only without the key) ----------
       - name: Screenshots with the real Supertext API

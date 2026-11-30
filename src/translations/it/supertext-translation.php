@@ -169,4 +169,8 @@ return [
     'Only the first time (while the site still has the source’s slug)' => 'Solo la prima volta (finché il sito ha ancora lo slug della sorgente)',
     'Always, also when overwriting a translation' => 'Sempre, anche quando si sovrascrive una traduzione',
     'Never' => 'Mai',
+    'Classic API' => 'API classica',
+    'On: Supertext\'s classic API, with an API key from supertext.com → Integrations → API. Off: Supertext\'s new platform API, with a workspace key (it starts with st_live_). The platform API doesn\'t keep links and lists as reliably yet, and Translation review works with the Classic API only.' => 'Attivata: l’API classica di Supertext, con una chiave API di supertext.com → Integrations → API. Disattivata: la nuova API di piattaforma di Supertext, con una chiave di workspace (inizia con st_live_). L’API di piattaforma non conserva ancora link ed elenchi in modo altrettanto affidabile, e la revisione delle traduzioni funziona solo con l’API classica.',
+    'Your Supertext credit is used up. Please top up your Supertext account.' => 'Il Suo credito Supertext è esaurito. Ricarichi il Suo account Supertext.',
+    'Supertext refused the request. Check the Supertext language and the form of address in the plugin settings (Languages).' => 'Supertext ha rifiutato la richiesta. Controlli la lingua Supertext e la forma di cortesia nelle impostazioni del plugin (Lingue).',
 ];

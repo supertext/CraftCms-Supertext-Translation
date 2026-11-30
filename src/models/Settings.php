@@ -30,6 +30,13 @@ class Settings extends Model
     /** live, staging or testing. */
     public string $environment = 'live';
 
+    /**
+     * *Classic API* (on by default): Supertext's API v1 with a key from supertext.com → Integrations → API.
+     * Off: Supertext's platform API (API v2) with a workspace key (`st_live_…`); it doesn't keep links and
+     * lists as reliably yet, and Translation review needs the Classic API.
+     */
+    public bool $classicApi = true;
+
     /** Custom API base URL (overrides the environment), may be an env var reference. */
     public string $apiUrl = '';
 
@@ -96,6 +103,17 @@ class Settings extends Model
         $custom = App::parseEnv($this->apiUrl);
 
         return SupertextClient::baseUrlFor($this->environment, \is_string($custom) ? $custom : '');
+    }
+
+    /**
+     * The platform API's base URL (API v2, *Classic API* off): `SUPERTEXT_API_V2_URL` on the server (stand-ins
+     * in tests), else the live platform API.
+     */
+    public function getBaseUrlV2(): string
+    {
+        $value = App::env('SUPERTEXT_API_V2_URL');
+
+        return \is_string($value) && trim($value) !== '' ? trim($value) : SupertextClient::LIVE_V2;
     }
 
     /** The review service address ('' = review off everywhere), see SupertextClient::reviewUrlFor(). */
@@ -206,7 +224,7 @@ class Settings extends Model
             [['translateSlugs'], 'in', 'range' => Slugs::MODES],
             [['timeout'], 'integer', 'min' => 10, 'max' => 1800],
             [['apiKey', 'apiUrl', 'reviewUrl'], 'string'],
-            [['versionReports', 'saveAsDrafts', 'translateLinks'], 'boolean'],
+            [['versionReports', 'saveAsDrafts', 'translateLinks', 'classicApi'], 'boolean'],
             [['languages'], 'validateLanguages'],
         ];
     }
