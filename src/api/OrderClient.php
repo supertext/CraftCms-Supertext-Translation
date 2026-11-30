@@ -175,8 +175,8 @@ final class OrderClient
             'OrderTypeConfigurationId' => $typeId,
             'OrderTypeId' => $orderTypeId,
             'SourceLang' => $sourceLanguage,
-            'TargetLanguages' => array_values($targetLanguages),
-            'Files' => array_map(static fn(int $id) => ['Id' => $id], array_values($documentIds)),
+            'TargetLanguages' => $targetLanguages,
+            'Files' => array_map(static fn(int $id) => ['Id' => $id], $documentIds),
         ];
         if ($currency !== '') {
             $body['Currency'] = $currency;
