@@ -2,9 +2,11 @@
 
 ## Unreleased
 
+## 1.4.0 — 2026-11-30
+
 ### Added
 
-- **Supertext's platform API**, as an option: the new setting **Classic API** below the API key is on by default, so nothing changes. Turn it off to translate through Supertext's new platform API with a workspace key (`st_live_…`): texts go to Supertext directly instead of as a document. It doesn't keep links and lists as reliably as the classic API yet, so check its translations before publishing; *Translation review* needs the Classic API. New messages: *Your Supertext credit is used up* and *Supertext refused the request*.
+- **Supertext's platform API**, as an option: the new setting **Classic API** below the API key is on by default, so nothing changes. Turn it off to translate through Supertext's new platform API with a workspace key (`st_live_…`): texts go to Supertext directly instead of as a document. It doesn't keep links and lists as reliably as the classic API yet, so check its translations before publishing; *Translation review* needs the Classic API. New messages: *Your Supertext credit is used up* and *Supertext refused the request*. Supertext SDK 0.8.0.
 
 ### Security
 
