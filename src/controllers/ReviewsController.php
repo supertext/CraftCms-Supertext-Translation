@@ -132,7 +132,7 @@ class ReviewsController extends Controller
         $this->requirePostRequest();
         $headers = [];
         foreach ($this->request->getHeaders() as $name => $values) {
-            $headers[(string) $name] = \is_array($values) ? implode(', ', $values) : (string) $values;
+            $headers[(string) $name] = implode(', ', $values);
         }
         $status = Plugin::getInstance()->getReviews()->handleWebhook($headers, $this->request->getRawBody());
         $this->response->setStatusCode($status);
