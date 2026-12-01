@@ -65,6 +65,14 @@ class TranslateAsset extends AssetBundle
         'Order',
         'Confirm paid order: {price}',
         'ordered (Supertext order {id})',
+        'Order reviewed translation',
+        'Supertext translates the saved version of this site with AI and a linguist checks the translation. When the review is delivered, it is written into the site.',
+        'Briefing for the linguist (optional)',
+        'Without a briefing, the linguist checks the translation (Verification). With one, they work to it: tone, audience, purpose (Optimisation).',
+        '{site}: {price}, by {date}',
+        'Total: {price}',
+        'ordered, in review',
+        'In review',
     ];
 
     public function init(): void

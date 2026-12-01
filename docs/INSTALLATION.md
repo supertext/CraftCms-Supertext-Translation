@@ -149,6 +149,16 @@ How it works:
 - *Update status* (polling) marks a written order *Collected* at Supertext, as Supertext asks of integrations that poll; with the callback, Supertext does that itself.
 - The plugin's settings page has three tabs: *Settings*, *Links* (see *Point links to the translated pages*; users with *Translate content with Supertext*) and **History**, which lists every order with its price, delivery, status and a link to the order on supertext.com, with **Update status**. *History* has its own address (`admin/supertext/history`), so users with *Order professional translations* open it too, without the *Settings* tab (they reach it with *Order history* in the Supertext box). Where `allowAdminChanges` is off, administrators see the settings read-only and the history as usual.
 
+## Reviewed translation
+
+With **Classic API** off (the platform API, see [API key](#api-key)), editors can order an **AI translation checked by a Supertext linguist** from the Supertext box (*Order reviewed translation*): Supertext's *Verification*, or *Optimisation* when they write a briefing. It uses the same **workspace key** as AI translation; nothing else to set up. **Every review costs money**: it is charged to the workspace.
+
+- Editors need the permission **Order professional translations (paid)** (see [Permissions](#permissions)), like for professional translations.
+- The section appears only while *Classic API* is off and a key is set. *Order professional translation* is hidden then (it needs the Classic API); professional translations already ordered still come back and stay on the *History* tab. Turning *Classic API* on again hides it; reviews already ordered are still listed on the *History* tab, and are written once it is off again (or with *Update status*, which then says the platform API is needed).
+- **Craft's queue must run.** After an order, the plugin checks open reviews every 10 minutes with a queue job (*Checking reviewed translations at Supertext*) and writes a delivered review into the site. Craft runs the queue on control panel requests; on a site nobody opens for hours, or with `runQueueAutomatically` off, run a queue worker or cron job (see [Background translation](#background-translation)). Supertext needn't reach your site: no callback, no webhook.
+- One open review per entry and site. A delivered review replaces the site's texts (a new revision; with *Save translations as drafts* on, a draft), once.
+- *Translation review* (the review service, Classic API only) is something else: there, your reviewers correct translations on your website.
+
 ## Which fields are translated
 
 The plugin translates **entries, categories, global sets and assets**, and the fields that are translatable in Craft: their **Translation Method** (in the field's settings, or the field layout override) is anything but *Not translatable*. Fields that are the same in every site are left alone. Supported field types: Plain Text, CKEditor (and Redactor, with the entries nested in CKEditor), Matrix (the fields of its nested entries), Table (text columns), Link (label, title text, ARIA label) and SEOmatic's *SEO Settings* (texts written by hand), plus titles, slugs and the assets' alternative text. Asset alternative texts are translated only if the volume's *Alternative Text Translation Method* isn't *Not translatable* (new volumes start with *Not translatable*). Details in the [user guide](USER_GUIDE.md#what-is-translated).
@@ -158,7 +168,7 @@ The plugin translates **entries, categories, global sets and assets**, and the f
 Editors need, in their user group (*Settings → Users → User Groups*):
 
 - **Supertext → Translate content with Supertext** (called *Translate entries with Supertext* before; the permission is the same)
-- **Order professional translations (paid)**, nested under it, only for those who may order professional translations (they cost money, see [Professional translation](#professional-translation))
+- **Order professional translations (paid)**, nested under it, only for those who may order professional translations and reviewed translations (they cost money, see [Professional translation](#professional-translation) and [Reviewed translation](#reviewed-translation))
 - *Access the control panel*, *Edit* permission for **each site** they translate into (*Sites → Edit "Deutsch"*, …)
 - The section's *View entries* and *Save entries* (and *View/Save other authors' entries* if the entries aren't theirs); for categories, global sets and assets the matching permissions of the category group (*Save categories*), global set (*Edit "Footer"*) or volume (*Save assets*, and *Save assets uploaded by other users*)
 
@@ -219,7 +229,7 @@ The plugin's box, settings, permission and messages are available in English, Ge
 
 ## Background translation
 
-The index action *Translate with Supertext* (entries, categories, assets) translates in Craft's queue. Craft runs the queue automatically on control panel requests; on busy or headless setups run a queue worker (`php craft queue/listen`) or a cron job (`php craft queue/run`).
+The index action *Translate with Supertext* (entries, categories, assets) translates in Craft's queue, and reviewed translations are checked there every 10 minutes. Craft runs the queue automatically on control panel requests; on busy or headless setups run a queue worker (`php craft queue/listen`) or a cron job (`php craft queue/run`).
 
 ## Troubleshooting
 

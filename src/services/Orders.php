@@ -491,6 +491,9 @@ class Orders extends Component
         if (!Plugin::getInstance()->getSettings()->ordersConfigured()) {
             throw new SupertextException(Messages::noOrderCredentials());
         }
+        if (!Plugin::getInstance()->getSettings()->classicApi) {
+            throw new SupertextException(Craft::t('supertext-translation', 'Professional translations can be ordered only with the Classic API. With the platform API, order a reviewed translation instead.'));
+        }
     }
 
     /** @return array{id: int, orderTypeId: int, name: string, description: string} */

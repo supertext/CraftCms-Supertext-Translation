@@ -8,7 +8,7 @@ The Supertext box and its messages appear in your control panel language (Englis
 
 ## Translate an entry
 
-The Supertext box shows only what an administrator has set up: **Translate** (Supertext AI) when there is an API key, **Order professional translation** when the order credentials are set (and you may order), and **Export for translation** / **Import translation** only when neither is set up.
+The Supertext box shows only what an administrator has set up: **Translate** (Supertext AI) when there is an API key, **Order professional translation** when the order credentials are set and the Classic API is in use (and you may order), **Order reviewed translation** instead with Supertext's platform API, and **Export for translation** / **Import translation** only when neither is set up.
 
 1. Open the entry in the language you translate **from**, e.g. *English* (site menu at the top left).
 2. **Save** your changes first. Supertext translates the saved version.
@@ -133,6 +133,23 @@ Changing the sites or the translation type after *Get price* clears the price: g
 **When the translation is done**, Supertext sends it back and it is written into the target site: as a new revision, with the same rules as an AI translation (Matrix, CKEditor formatting, links, *Save translations as drafts*). It replaces the site's texts, since you ordered it for that site. A site with an open order is marked *Ordered* in the section. Once something was ordered for the content, **Order history** links to the *History* tab of the plugin's settings page, filtered to this content (*Show all orders* lists every order of the site): each order with its price, delivery, status (*Ordered*, Supertext's own status, *Written into the site*, *Not ordered* with the reason) and a link to the order on supertext.com. There you can also **Update status** if a finished translation hasn't arrived (for example on a site that can't be reached from the internet). You need the *Order professional translations* permission to open it.
 
 Texts that you change in the source after ordering are still written with the translation of the version you ordered.
+
+## Order a reviewed translation
+
+With Supertext's platform API, you can also order an **AI translation checked by a Supertext linguist**. It is quicker and cheaper than a professional translation, and comes back by itself like one. **Ordering costs money**, so you only see this with the permission *Order professional translations (paid)*. It is offered while your administrator has turned off **Classic API** in the plugin settings (the review runs on Supertext's platform API).
+
+Open the entry in the site you translate **from** and save your changes first: Supertext gets the saved version. In the Supertext box, open **Order reviewed translation**:
+
+1. Tick the sites under **Into**. A site with a review on its way is marked *In review* and can't be ticked.
+2. Optionally write a **Briefing for the linguist** (up to 2,000 characters): tone, audience, what the text is for. **Without a briefing**, the linguist checks the AI translation (*Verification*). **With one**, they work to it (*Optimisation*), which changes price and delivery time.
+3. Click **Get price**. Supertext counts the words and shows the service, the price per site and the expected delivery (*by …*); for several sites, the total.
+4. Click **Order**. The button changes to *Confirm paid order: CHF …*: click it again to order. Each site is its own order (*ordered, in review*).
+
+Changing the sites or the briefing after *Get price* clears the price: get a new one. A price is valid for one hour.
+
+**When the review is delivered**, the plugin writes it into the target site: as a new revision, with the same rules as an AI translation (Matrix, CKEditor formatting, links, *Save translations as drafts*). It replaces the site's texts. The plugin asks Supertext every 10 minutes in the background, so a delivered review can take up to 10 minutes to appear. Reviews are listed on the *History* tab under **Reviewed translations** (*Order history* in the box), with the service, price, due date and status: *In review*, *Written into the site*, *Failed* with Supertext's reason, or *Delivered, not written* with the error. **Update status** asks Supertext at once and retries a write that failed.
+
+Texts that you change in the source after ordering are still written with the review of the version you ordered.
 
 ## Translate many entries at once
 

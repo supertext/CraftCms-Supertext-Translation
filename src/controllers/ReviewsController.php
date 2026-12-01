@@ -1,0 +1,119 @@
+<?php
+
+/**
+ * @package     Supertext Translation for Craft CMS
+ * @copyright   (C) Supertext AG
+ * @license     MIT
+ */
+
+namespace supertext\crafttranslation\controllers;
+
+use Craft;
+use craft\helpers\UrlHelper;
+use craft\web\Controller;
+use supertext\crafttranslation\api\SupertextException;
+use supertext\crafttranslation\helpers\Messages;
+use supertext\crafttranslation\Plugin;
+use supertext\crafttranslation\records\ReviewRecord;
+use supertext\crafttranslation\services\Reviews;
+use yii\web\Response;
+
+/**
+ * Reviewed translation (services\Reviews):
+ *
+ *   GET  actions/supertext-translation/reviews/info?elementId=   { available, reviews } (Supertext box)
+ *   POST actions/supertext-translation/reviews/quote             { elementId, sourceSiteId, targetSiteIds[], briefing } → price
+ *   POST actions/supertext-translation/reviews/place             { token } → one order per site
+ *   POST actions/supertext-translation/reviews/refresh           { id } → the review's status (and the write-back once delivered)
+ *
+ * All need the permission *Order professional translations* (reviews are paid too).
+ */
+class ReviewsController extends Controller
+{
+    public function beforeAction($action): bool
+    {
+        if (!parent::beforeAction($action)) {
+            return false;
+        }
+        $this->requireCpRequest();
+        $this->requirePermission(Plugin::PERMISSION_ORDER);
+
+        return true;
+    }
+
+    public function actionInfo(): Response
+    {
+        $reviews = Plugin::getInstance()->getReviews();
+        $elementId = (int) $this->request->getRequiredQueryParam('elementId');
+
+        // The box only needs which sites have an open review; the list itself is on the History tab.
+        return $this->asJson([
+            'available' => $reviews->available(),
+            'reviews' => array_map(static fn(array $row) => ['siteId' => $row['siteId'], 'open' => $row['open']], $reviews->forElement($elementId)),
+            'historyUrl' => UrlHelper::cpUrl('supertext/history', ['elementId' => $elementId]),
+        ]);
+    }
+
+    public function actionQuote(): Response
+    {
+        $this->requirePostRequest();
+        $targets = array_values(array_filter(array_map('intval', (array) $this->request->getBodyParam('targetSiteIds', []))));
+        if ($targets === []) {
+            return $this->asFailure(Craft::t('supertext-translation', 'Choose at least one site.'));
+        }
+
+        try {
+            $quote = Plugin::getInstance()->getReviews()->quote(
+                (int) $this->request->getRequiredBodyParam('elementId'),
+                (int) $this->request->getRequiredBodyParam('sourceSiteId'),
+                $targets,
+                (string) $this->request->getBodyParam('briefing', ''),
+                $this->identity(),
+            );
+        } catch (SupertextException $e) {
+            return $this->asFailure(Messages::of($e));
+        }
+
+        return $this->asJson($quote);
+    }
+
+    public function actionPlace(): Response
+    {
+        $this->requirePostRequest();
+
+        try {
+            $results = Plugin::getInstance()->getReviews()->place((string) $this->request->getRequiredBodyParam('token'), $this->identity());
+        } catch (SupertextException $e) {
+            return $this->asFailure(Messages::of($e));
+        }
+
+        return $this->asJson(['results' => $results]);
+    }
+
+    public function actionRefresh(): Response
+    {
+        $this->requirePostRequest();
+        $record = ReviewRecord::findOne(['id' => (int) $this->request->getRequiredBodyParam('id')]);
+        if (!$record) {
+            return $this->asFailure(Craft::t('supertext-translation', 'This order was not found.'));
+        }
+
+        try {
+            Plugin::getInstance()->getReviews()->check($record);
+        } catch (SupertextException $e) {
+            return $this->asFailure(Messages::of($e));
+        }
+
+        return $this->asSuccess(Craft::t('supertext-translation', 'Status updated.'), ['review' => Reviews::row($record)]);
+    }
+
+    private function identity(): \craft\elements\User
+    {
+        $user = Craft::$app->getUser()->getIdentity();
+        if (!$user) {
+            throw new \yii\web\ForbiddenHttpException();
+        }
+
+        return $user;
+    }
+}
