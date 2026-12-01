@@ -26,15 +26,6 @@
 }) }}
 
 
-{{ forms.autosuggestField({
-    label: 'Custom API address'|t('supertext-translation'),
-    instructions: 'Only needed for a proxy or a test server. Overrides the choice above.'|t('supertext-translation'),
-    id: 'apiUrl',
-    name: 'apiUrl',
-    value: settings.apiUrl,
-    suggestEnvVars: true,
-    placeholder: 'https://api.supertext.com/v1/',
-}) }}
 
 </div>
 
@@ -63,6 +54,18 @@
         { value: 'testing', label: 'Testing'|t('supertext-translation') },
     ],
 }) }}
+
+<div class="supertext-classic-only{% if not settings.classicApi %} hidden{% endif %}">
+{{ forms.autosuggestField({
+    label: 'Custom API address'|t('supertext-translation'),
+    instructions: 'Only needed for a proxy or a test server. Overrides the choice above.'|t('supertext-translation'),
+    id: 'apiUrl',
+    name: 'apiUrl',
+    value: settings.apiUrl,
+    suggestEnvVars: true,
+    placeholder: 'https://api.supertext.com/v1/',
+}) }}
+</div>
 
 <div class="supertext-classic-feature{% if not settings.classicApi %} supertext-off{% endif %}">
 <p class="light supertext-off-note">{{ 'Translation review works with the Classic API only.'|t('supertext-translation') }}</p>
