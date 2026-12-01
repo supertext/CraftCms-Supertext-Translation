@@ -133,7 +133,7 @@
                             ? `${esc(t('saved as a draft'))} – <a href="${esc(r.draftUrl)}">${esc(t('Open draft'))}</a>`
                             : `${esc(t('translated'))} – <a href="${esc(siteUrl(site.handle))}">${esc(t('Open'))}</a>`;
                         const images = r.imagesToCheck
-                            ? ` · <a href="${esc(Craft.getCpUrl('utilities/supertext-images', { status: 'check' }))}">${esc(t(r.imagesToCheck === 1 ? '1 image to check' : '{count} images to check', { count: r.imagesToCheck }))}</a>`
+                            ? ` · <a href="${esc(Craft.getCpUrl('supertext/images', { status: 'check' }))}">${esc(t(r.imagesToCheck === 1 ? '1 image to check' : '{count} images to check', { count: r.imagesToCheck }))}</a>`
                             : '';
                         return `<li class="ok">${esc(r.site)}: ${done}${images}</li>`;
                     }
@@ -271,9 +271,10 @@
     }
 
     /**
-     * Reviewed translation (AI translation checked by a Supertext linguist): price for the chosen
-     * sites, with or without a briefing, then the order (two clicks). Supertext delivers in hours; the
-     * plugin checks in the background and writes the review into the site.
+     * Reviewed translation (AI translation checked by a Supertext linguist): the price for the chosen
+     * sites (all without an open review at first), with or without a briefing, as soon as the section
+     * opens and after every change; then the order (two clicks). Supertext's webhook (or *Update status*
+     * on the History tab) brings the review back into the site.
      */
     function initReviews(body, elementId, source, targets) {
         const details = body.querySelector('.st-review');
@@ -291,39 +292,36 @@
                 <p class="st-label">${esc(t('Into'))}</p>
                 ${targets.map((s) => `
                     <div class="st-site">
-                        <input type="checkbox" class="checkbox st-review-site" id="st-review-${s.id}" value="${s.id}" ${open.has(s.id) ? 'disabled' : ''}>
+                        <input type="checkbox" class="checkbox st-review-site" id="st-review-${s.id}" value="${s.id}" ${open.has(s.id) ? 'disabled' : 'checked'}>
                         <label for="st-review-${s.id}">${esc(s.name)} <code>${esc(s.language)}</code></label>
                         ${open.has(s.id) ? `<span class="st-chip">${esc(t('In review'))}</span>` : ''}
                     </div>`).join('')}
                 <p class="st-label"><label for="st-review-briefing">${esc(t('Briefing for the linguist (optional)'))}</label></p>
                 <textarea id="st-review-briefing" class="text fullwidth" rows="3" maxlength="2000"></textarea>
                 <p class="st-hint">${esc(t('Without a briefing, the linguist checks the translation (Verification). With one, they work to it: tone, audience, purpose (Optimisation).'))}</p>
-                <button type="button" class="btn st-review-quote">${esc(t('Get price'))}</button>
                 <div class="st-review-result" aria-live="polite"></div>`;
             panel.querySelectorAll('input, select, textarea, button').forEach((el) => el.setAttribute('form', 'supertext-no-form'));
 
             const briefing = panel.querySelector('#st-review-briefing');
-            const quoteButton = panel.querySelector('.st-review-quote');
             const result = panel.querySelector('.st-review-result');
             const sites = () => [...panel.querySelectorAll('.st-review-site:checked')].map((b) => Number(b.value));
-            // A changed choice makes the shown price stale.
-            const reset = () => { result.innerHTML = ''; };
-            briefing.addEventListener('input', reset);
-            panel.querySelectorAll('.st-review-site').forEach((b) => b.addEventListener('change', reset));
-
-            quoteButton.addEventListener('click', async () => {
+            // The price is shown right away (a quote costs nothing) and again after every change of the
+            // sites or the briefing; only the latest request's answer is shown.
+            let request = 0;
+            let timer = null;
+            const quote = async () => {
+                const mine = ++request;
                 const targetSiteIds = sites();
                 if (!targetSiteIds.length) {
-                    Craft.cp.displayError(t('Choose at least one site.'));
+                    result.innerHTML = `<p class="st-hint">${esc(t('Choose at least one site.'))}</p>`;
                     return;
                 }
-                quoteButton.classList.add('loading');
-                quoteButton.disabled = true;
-                result.innerHTML = '';
+                result.innerHTML = '<div class="supertext-loading"><span class="spinner"></span></div>';
                 try {
                     const quote = (await Craft.sendActionRequest('POST', 'supertext-translation/reviews/quote', {
                         data: { elementId, sourceSiteId: source.id, targetSiteIds, briefing: briefing.value },
                     })).data;
+                    if (mine !== request) return;
                     const total = money(quote.currency, quote.total);
                     result.innerHTML = `
                         <p class="st-label">${esc(quote.serviceLabel)} · ${esc(t('{count} words', { count: quote.wordCount }))}</p>
@@ -364,12 +362,18 @@
                         }
                     });
                 } catch (e) {
-                    result.innerHTML = `<p class="error">${esc(e?.response?.data?.message ?? e)}</p>`;
-                } finally {
-                    quoteButton.classList.remove('loading');
-                    quoteButton.disabled = false;
+                    if (mine === request) result.innerHTML = `<p class="error">${esc(e?.response?.data?.message ?? e)}</p>`;
                 }
+            };
+            briefing.addEventListener('input', () => {
+                clearTimeout(timer);
+                // Stale at once; asked again when the typing pauses.
+                result.innerHTML = '<div class="supertext-loading"><span class="spinner"></span></div>';
+                request++;
+                timer = setTimeout(quote, 800);
             });
+            panel.querySelectorAll('.st-review-site').forEach((b) => b.addEventListener('change', () => { clearTimeout(timer); quote(); }));
+            quote();
         };
 
         const load = async (placed = '') => {

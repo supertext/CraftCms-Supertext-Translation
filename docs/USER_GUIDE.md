@@ -66,9 +66,9 @@ Sites that already have their own text are not ticked, and show **Already transl
 
 ### Your own images are kept
 
-Images in CKEditor text stay as each site has them: if a site has its own image in a place (say, a screenshot with German labels in the German site), overwriting the translation keeps it, with the newly translated alternative text, as long as the source's image in that place hasn't changed. If the source's image was replaced, the site gets the new one and the image is marked **to check**. After translating, the box shows *N image(s) to check* with a link to *Utilities → Supertext images*:
+Images in CKEditor text stay as each site has them: if a site has its own image in a place (say, a screenshot with German labels in the German site), overwriting the translation keeps it, with the newly translated alternative text, as long as the source's image in that place hasn't changed. If the source's image was replaced, the site gets the new one and the image is marked **to check**. After translating, the box shows *N image(s) to check* with a link to the **Images** tab of the Supertext settings page:
 
-![Utilities → Supertext images: the page About us in Deutsch, Français and Italiano, the source's image beside each site's, all marked Same as the source; filters All, To check, Own image, Same as the source](images/14-images-utility.png)
+![The Images tab of the Supertext settings page: the page About us in Deutsch, Français and Italiano, the source's image beside each site's, all marked Same as the source; filters All, To check, Own image, Same as the source](images/14-images-utility.png)
 
 - The list shows every image Supertext translated, the source's image beside the site's, with its status: *To check*, *Own image* or *Same as the source*, and why an image needs checking.
 - Replace the image in that site if it needs a localized version, then click **Mark as checked**. The site's image at that moment is then remembered as its own (or as the source's, if it's the same).
@@ -140,12 +140,12 @@ With Supertext's platform API, you can also order an **AI translation checked by
 
 Open the entry in the site you translate **from** and save your changes first: Supertext gets the saved version. In the Supertext box, open **Order reviewed translation**:
 
-1. Tick the sites under **Into**. A site with a review on its way is marked *In review* and can't be ticked.
-2. Optionally write a **Briefing for the linguist** (up to 2,000 characters): tone, audience, what the text is for. **Without a briefing**, the linguist checks the AI translation (*Verification*). **With one**, they work to it (*Optimisation*), which changes price and delivery time.
-3. Click **Get price**. Supertext counts the words and shows the service, the price per site and the expected delivery (*by …*); for several sites, the total.
+1. The price is shown right away: all sites under **Into** are ticked (except a site with a review on its way, marked *In review*), and Supertext counts the words and shows the service, the price per site and the expected delivery (*by …*); for several sites, the total. Asking for a price costs nothing.
+2. Untick sites you don't want; the price follows.
+3. Optionally write a **Briefing for the linguist** (up to 2,000 characters): tone, audience, what the text is for. **Without a briefing**, the linguist checks the AI translation (*Verification*). **With one**, they work to it (*Optimisation*), which changes price and delivery time; the price is updated when you stop typing.
 4. Click **Order**. The button changes to *Confirm paid order: CHF …*: click it again to order. Each site is its own order (*ordered, in review*).
 
-Changing the sites or the briefing after *Get price* clears the price: get a new one. A price is valid for one hour.
+A price is valid for one hour; after that, change the choice or open the entry again for a new one.
 
 **When the review is delivered**, the plugin writes it into the target site: as a new revision, with the same rules as an AI translation (Matrix, CKEditor formatting, links, *Save translations as drafts*). It replaces the site's texts. On a public website, Supertext tells the plugin as soon as the review is done and it appears within a minute. Otherwise (for example a local or intranet site), click **Update status** on the *History* tab once the due date has passed. Reviews are listed on the *History* tab under **Reviewed translations** (*Order history* in the box), with the service, price, due date and status: *In review*, *Written into the site*, *Failed* with Supertext's reason, or *Delivered, not written* with the error. **Update status** asks Supertext at once and retries a write that failed.
 
@@ -185,7 +185,7 @@ Empty fields are skipped.
 | *Supertext is not set up yet: …* | No API key. Ask your administrator. |
 | *already translated, skipped* | The site has its own text and *Overwrite existing translations* was off. |
 | *saved as a draft – Open draft* | *Save translations as drafts* is on: the translation is in a draft of that site. Open it, review it and apply it. |
-| *N image(s) to check* | The source's image in a place was replaced while the site had its own, or the site's images no longer matched the source's. Open the link (*Utilities → Supertext images*). |
+| *N image(s) to check* | The source's image in a place was replaced while the site had its own, or the site's images no longer matched the source's. Open the link (the *Images* tab of the Supertext settings page). |
 | *You are not allowed to edit this content in this site.* | Your user group may not edit that site, or the section (category group, global set, volume). |
 | *This content is not available in this site.* | The entry (image, …) isn't saved to that site. |
 | *This content exists in no other site you can edit.* | There is no other site to translate into, or you may not edit any of them. |

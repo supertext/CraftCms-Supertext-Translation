@@ -52,7 +52,7 @@ apply(): links (helpers/Links) and images (helpers/Images) in the translated HTM
 | `src/helpers/Links.php` | Links to the source site's entries and categories → the target site (reference tags `{entry:12@1:url||…}` → `@2` with the target's URL as fallback; addresses of the source site's pages → such a tag, query and anchor kept). No Craft classes: the lookups are callables, `Translator::localizeLinks()` passes them |
 | `src/helpers/Images.php` | Localized images in translated HTML: per slot (the n-th `<img>` of a field) the record of the source's and the site's image, `merge()` on overwrite (see *Images*). No Craft classes |
 | `src/records/ImageRecord.php`, `src/migrations/m261128_000000_images.php` | Table `supertext_images`: per canonical element, site and field the JSON list of image records |
-| `src/utilities/ImagesUtility.php`, `src/templates/_images.twig`, `src/controllers/ImagesController.php` | *Utilities → Supertext images* (filter, 50 per page) and *Mark as checked* (`images/checked`, permission `utility:supertext-images`) |
+| `src/templates/_images.twig`, `src/controllers/ImagesController.php` | The *Images* tab of the settings page (`admin/supertext/images`, filter, 50 per page) and *Mark as checked* (`images/checked`), permission *Translate content with Supertext* |
 | `src/api/OrderClient.php`, `src/api/OrderCallback.php` | Professional translation: Supertext's order API (Basic auth with account email and Order API Key) and the signed ReferenceData, callback body and file restore (see *Professional translation (orders)*). No Craft dependencies |
 | `src/services/Orders.php`, `src/controllers/OrdersController.php` | Types, quote, order, callback, status, write-back; actions `orders/info`, `orders/quote`, `orders/place`, `orders/refresh` (permission `supertext-translation:order`) and the public `orders/callback` |
 | `src/records/OrderRecord.php`, `src/migrations/m261130_000000_orders.php` | Table `supertext_orders`: one row per order (element, sites, type, delivery, price, status, the uploaded file, write-back) |
@@ -379,7 +379,7 @@ BASE_URL=http://127.0.0.1:8090 DEMO_ADMIN_EMAIL=… DEMO_ADMIN_PASSWORD=… \
   DEMO_EDITOR_EMAIL=… DEMO_EDITOR_PASSWORD=… npm run screenshots
 ```
 
-`09-german-page.png` is the German page *About us* after translating it (nested callout, table, link); `10-global-set.png` the global set *Footer* with the box below its fields; `11-german-category.png` and `12-german-image.png` the German category and image after translating them with their boxes. `13-settings-saving.png` is the settings' *Saving* section (drafts, links, slugs), `14-images-utility.png` *Utilities → Supertext images* after *About us* was translated.
+`09-german-page.png` is the German page *About us* after translating it (nested callout, table, link); `10-global-set.png` the global set *Footer* with the box below its fields; `11-german-category.png` and `12-german-image.png` the German category and image after translating them with their boxes. `13-settings-saving.png` is the settings' *Saving* section (drafts, links, slugs), `14-images-utility.png` the *Images* tab after *About us* was translated.
 
 The script shows the live API address instead of the stand-in's on the settings page, and the public demo's address (`SITE_URL`) instead of the local one under *Sites*.
 
