@@ -391,6 +391,9 @@ if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
 		// The box links to the History tab of the settings page, which lists the order as written.
 		await admin.reload();
 		await box.locator('.st-order summary').click();
+		// Only what is set up: with an API key and the order credentials, no Export/Import for translation.
+		check('box: no Export for translation while an API key or the order credentials are set', (await box.locator('.st-files:not(.st-order)').count()) === 0);
+		check('box: Translate and Order professional translation are shown', (await box.locator('.st-translate').count()) === 1 && (await box.locator('.st-order').count()) === 1);
 		const history = box.locator('.st-order-history a');
 		await history.waitFor({ timeout: 60_000 });
 		check('orders: the box links to the order history', /supertext\/history\?elementId=/.test(await history.getAttribute('href')));

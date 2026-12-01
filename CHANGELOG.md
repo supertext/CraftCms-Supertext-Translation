@@ -9,6 +9,7 @@
 
 ### Changed
 
+- The Supertext box shows only what is set up: *Translate* with an API key, *Order professional translation* with the order credentials, *Export for translation* and *Import translation* only while neither is set. The settings page says so at the top; the API key is no longer marked required.
 - Settings: the help text of **Classic API** is shorter; it only says which key each API needs (the platform API's limits are in the installation guide).
 
 ## 1.4.0 — 2026-11-30

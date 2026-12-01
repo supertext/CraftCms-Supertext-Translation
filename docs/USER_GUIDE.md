@@ -8,6 +8,8 @@ The Supertext box and its messages appear in your control panel language (Englis
 
 ## Translate an entry
 
+The Supertext box shows only what an administrator has set up: **Translate** (Supertext AI) when there is an API key, **Order professional translation** when the order credentials are set (and you may order), and **Export for translation** / **Import translation** only when neither is set up.
+
 1. Open the entry in the language you translate **from**, e.g. *English* (site menu at the top left).
 2. **Save** your changes first. Supertext translates the saved version.
 3. In the sidebar, the **Translate with Supertext** box shows:
@@ -85,7 +87,7 @@ If your administrator turned on *Save translations as drafts*, entries are trans
 
 ## Translate with a file (XLIFF or HTML)
 
-Instead of translating with Supertext's API, you can download the texts of an entry (category, global set, image) as a file, have them translated elsewhere (a translator, a translation tool such as Trados, memoQ or Phrase, or Supertext's web app) and import the translated file again. The translations are saved exactly like a translation with Supertext: in the target site's version of the entry, as a new revision.
+Only on websites without an API key and without professional translation (the Supertext box shows these sections only then). Instead of translating with Supertext's API, you can download the texts of an entry (category, global set, image) as a file, have them translated elsewhere (a translator, a translation tool such as Trados, memoQ or Phrase, or Supertext's web app) and import the translated file again. The translations are saved exactly like a translation with Supertext: in the target site's version of the entry, as a new revision.
 
 **Export for translation:** open the entry in the site you translate **from** (save your changes first). In the Supertext box, open **Export for translation**.
 

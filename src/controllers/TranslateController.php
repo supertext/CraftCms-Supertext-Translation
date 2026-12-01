@@ -58,6 +58,7 @@ class TranslateController extends Controller
 
         return $this->asJson($translator->describe($element, Craft::$app->getUser()->getIdentity()) + [
             'configured' => Plugin::getInstance()->getSettings()->getApiKey() !== '',
+            'ordersConfigured' => Plugin::getInstance()->getSettings()->ordersConfigured(),
         ]);
     }
 

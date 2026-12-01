@@ -24,7 +24,7 @@ Open an entry, tick the sites to translate into and click **Translate**: the tit
 
 ## Export for translation and import (XLIFF and HTML)
 
-Besides translating with Supertext AI, you can export an entry (category, global set, asset) as a file, have it translated elsewhere and import the result.
+On websites without an API key and without professional translation (the Supertext box shows each part only when it's set up), you can export an entry (category, global set, asset) as a file, have it translated elsewhere and import the result.
 
 - **Where:** the Supertext box on the edit page.
 - **Formats:** XLIFF 1.2 for translation tools such as Trados, memoQ or Phrase (formatting travels as protected tags; several target languages in one file), or HTML (one language per file) for translators or Supertext's web app, which keeps the file's head and `data-st-id` attributes, so the translated file imports as it is.

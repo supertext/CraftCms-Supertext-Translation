@@ -1,5 +1,7 @@
 {% import '_includes/forms' as forms %}
 
+<blockquote class="note">{{ 'The Supertext box on the edit pages shows only what is set up here: Translate (Supertext AI) with an API key, Order professional translation with the account email and Order API Key below (and the permission to order), Export for translation and Import translation (XLIFF or HTML files) only while neither is set.'|t('supertext-translation') }}</blockquote>
+
 {{ forms.autosuggestField({
     label: 'API key'|t('supertext-translation'),
     instructions: 'No Supertext account yet? <a href="{signupUrl}" target="_blank" rel="noopener">Create one at supertext.com</a>. Generate your API key at <a href="{apiKeyUrl}" target="_blank" rel="noopener">supertext.com → Integrations → API</a> (requires the Admin role). Use an environment variable such as `$SUPERTEXT_API_KEY` so the key stays out of the project config. With or without the `Supertext-Auth-Key` prefix.'|t('supertext-translation', {
@@ -10,7 +12,6 @@
     name: 'apiKey',
     value: settings.apiKey,
     suggestEnvVars: true,
-    required: true,
 }) }}
 
 {{ forms.lightswitchField({

@@ -162,7 +162,7 @@ Editors need, in their user group (*Settings → Users → User Groups*):
 
 The plugin checks that the editor may view the entry (category, global set, asset) in its source site and save it in every target site before anything is sent to Supertext or exported; content they can't view is reported as not found. Sites they can't edit don't appear in the Supertext box.
 
-**Export for translation / Import translation** (XLIFF 1.2 or HTML files, in the Supertext box) need the same permission; an import saves only into sites where the editor may save the entry, each entry and site in the file is checked. Uploads are limited to 10 MB (PHP's `upload_max_filesize` and `post_max_size` must allow that much, or larger files are refused earlier) and are only read in memory, never stored. There is nothing to configure, and no API key is needed for files.
+**Export for translation / Import translation** (XLIFF 1.2 or HTML files, in the Supertext box) need the same permission; an import saves only into sites where the editor may save the entry, each entry and site in the file is checked. Uploads are limited to 10 MB (PHP's `upload_max_filesize` and `post_max_size` must allow that much, or larger files are refused earlier) and are only read in memory, never stored. They appear in the Supertext box only while neither an API key nor the order credentials are set: a website that translates with Supertext AI or professional translation doesn't show them. No API key is needed for files.
 
 ## Settings
 
@@ -170,7 +170,7 @@ All settings are in *Settings → Plugins → Supertext Translation* and stored 
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| API key | `$SUPERTEXT_API_KEY` | The key or an environment variable reference. Required. |
+| API key | `$SUPERTEXT_API_KEY` | The key or an environment variable reference. Without it the Supertext box has no *Translate* (AI translation); with neither it nor the order credentials, it shows *Export for translation* and *Import translation* instead. The settings page says this at the top. |
 | Classic API | On | On: Supertext's classic API (API v1) with a key from supertext.com → Integrations → API. Off: Supertext's new platform API (`https://api-platform.supertext.com/v1/`) with a workspace key (`st_live_…`); it doesn't keep links and lists as reliably yet, and *Translation review* needs the Classic API. `SUPERTEXT_API_V2_URL` on the server changes the platform API's address (stand-ins only). |
 | Supertext API | Live | *Live* (`https://api.supertext.com/v1/`), *Staging* or *Testing*. Classic API only. |
 | Custom API address | – | A different base URL (proxy, test server); may be an environment variable such as `$SUPERTEXT_API_URL`. Overrides *Supertext API*. For [Translation review](#translation-review) use the sites' switch instead. |
@@ -229,7 +229,8 @@ The index action *Translate with Supertext* (entries, categories, assets) transl
 | *Supertext refused the order* (with Supertext's reason in brackets) | Supertext accepted the credentials (types and prices work) but not the order itself (HTTP 403), e.g. because the account may not place orders through the API. The reason in brackets comes from Supertext; contact Supertext with it. Nothing was ordered. |
 | An order is done at Supertext but the translation isn't in the site | Supertext couldn't reach the callback address (site not public, firewall, basic auth in front of the site) or the security key changed since the order. Click **Update status** on the *History* tab of the plugin's settings page; an error there is shown below the status. |
 | No Supertext box on the edit page | Craft has only one site, the entry (category, global set, asset) exists in only one site, or the user lacks the *Translate content with Supertext* permission. The box is in the sidebar; on global sets it's below the fields. |
-| *Supertext is not set up yet* | The API key setting is empty or its environment variable isn't set on this server. |
+| *Supertext is not set up yet* (above *Export for translation*) | Neither the API key nor the order credentials are set, or their environment variables aren't set on this server. |
+| No *Translate* in the Supertext box | No API key (see above). No *Order professional translation*: the account email or Order API Key is missing, or the user lacks *Order professional translations*. No *Export for translation*: an API key or the order credentials are set. |
 | *Authentication failed. Please check the Supertext API key.* | Wrong or revoked key, or a key for another environment (*Live* vs *Staging*). Use *Test connection*. |
 | *Supertext rejected the API key* (API key check) | The key is wrong or revoked. Check that the whole key is in `SUPERTEXT_API_KEY`, or generate a new one at [supertext.com → Integrations → API](https://www.supertext.com/en/integrations/api) (Admin role required). No Supertext account yet? [Create one](https://www.supertext.com/person/en/account/signin). Then *Test connection*. |
 | *The API key couldn't be checked because Supertext can't be reached* | The Craft server can't reach `api.supertext.com` (firewall, proxy, DNS). Translations need the same connection. |

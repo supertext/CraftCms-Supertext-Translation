@@ -51,6 +51,7 @@ class TranslateAsset extends AssetBundle
         'Please choose a file.',
         'Order professional translation',
         'Order history',
+        'Professional translation needs the permission Order professional translations.',
         'Ordered',
         'Professional translations are not set up yet: an administrator needs to enter the account email and the Order API Key in the plugin settings.',
         'Supertext’s professional translators translate the saved version of this site. When they’re done, the translation is written into the site.',

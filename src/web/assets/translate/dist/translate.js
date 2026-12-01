@@ -30,16 +30,13 @@
             body.innerHTML = `<p class="light">${esc(t('This content exists in no other site you can edit.'))}</p>`;
             return;
         }
-        const canOrder = box.hasAttribute('data-can-order');
-        if (!info.configured) {
-            body.innerHTML = `<p class="warning">${esc(t('Supertext is not set up yet: an administrator needs to add the API key in the plugin settings.'))}</p>${canOrder ? orderHtml() : ''}`;
-            body.querySelectorAll('input, select, textarea, button').forEach((el) => el.setAttribute('form', 'supertext-no-form'));
-            if (canOrder) initOrders(body, elementId, source, targets);
-            return;
-        }
-
+        // Only what is set up (plugin settings): AI translation with an API key, professional
+        // translation with the order credentials, translation files only while neither is set.
+        const ai = info.configured;
+        const orders = info.ordersConfigured && box.hasAttribute('data-can-order');
+        const files = !info.configured && !info.ordersConfigured;
         const date = (iso) => Craft.formatDate ? Craft.formatDate(new Date(iso)) : new Date(iso).toLocaleDateString();
-        body.innerHTML = `
+        const aiHtml = `
             <p class="st-label">${esc(t('From'))}</p>
             <p class="st-source">${esc(source.name)} <code>${esc(source.language)}</code></p>
             <p class="st-label">${esc(t('Into'))}</p>
@@ -58,7 +55,8 @@
             </div>
             <p class="st-hint">${esc(t('Supertext translates the saved version of this site. Save your changes first.'))}</p>
             <button type="button" class="btn submit st-translate">${esc(t('Translate'))}</button>
-            <ul class="st-results" aria-live="polite"></ul>
+            <ul class="st-results" aria-live="polite"></ul>`;
+        const filesHtml = `
             <details class="st-files">
                 <summary>${esc(t('Export for translation'))}</summary>
                 <p class="st-label">${esc(t('File format'))}</p>
@@ -81,14 +79,19 @@
                 <div class="st-site"><input type="checkbox" class="checkbox" id="st-import-overwrite"><label for="st-import-overwrite">${esc(t('Overwrite existing translations'))}</label></div>
                 <button type="button" class="btn st-import">${esc(t('Import translation'))}</button>
                 <ul class="st-import-results" aria-live="polite"></ul>
-            </details>
-            ${canOrder ? orderHtml() : ''}`;
+            </details>`;
+        const notSetUp = `<p class="warning">${esc(t('Supertext is not set up yet: an administrator needs to add the API key in the plugin settings.'))}</p>`;
+        body.innerHTML = (ai ? aiHtml : '') + (files ? notSetUp + filesHtml : '') + (orders ? orderHtml() : '')
+            || `<p class="light">${esc(t('Professional translation needs the permission Order professional translations.'))}</p>`;
 
         // The box sits inside Craft's edit form: its inputs must not count as changes to the element
         // (Craft would autosave a draft and show "unsaved changes").
         body.querySelectorAll('input, select, textarea, button').forEach((el) => el.setAttribute('form', 'supertext-no-form'));
-        initFiles(body, elementId, siteId, info.sites);
-        if (canOrder) initOrders(body, elementId, source, targets);
+        if (files) initFiles(body, elementId, siteId, info.sites);
+        if (orders) initOrders(body, elementId, source, targets);
+        if (!ai) {
+            return;
+        }
         const boxes = [...body.querySelectorAll('.st-site input[id^="st-site-"]')];
         const warning = body.querySelector('.st-warning');
         const overwrite = body.querySelector('#st-overwrite');
