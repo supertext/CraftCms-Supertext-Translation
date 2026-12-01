@@ -283,11 +283,19 @@ if (pageEntry) {
 
 // --- Links follow the language; a site's own images stay ----------------------------------
 const pageContent = async (siteId) => (await q('SELECT content::text AS c FROM elements_sites WHERE "elementId" = $1 AND "siteId" = $2', [pageEntry.id, siteId]))[0]?.c ?? '';
+// "News" entries choose their sites; the demo's "Winter collection" is only in the source site, so the page's link to it waits.
+const newsId = (await q('SELECT "elementId" AS id FROM elements_sites WHERE slug = $1 AND "siteId" = $2', ['winter-collection', sourceSite.id]))[0]?.id;
+const withoutNews = (c) => (newsId ? c.replaceAll(`{entry:${newsId}@${sourceSite.id}:url`, '') : c);
 if (pageEntry) {
 	for (const site of targets) {
 		const c = await pageContent(site.id);
 		check(`links ${site.handle}: the entry link and the article's address point to the article in ${site.handle}`, count(c, `{entry:${article.id}@${site.id}:url`) === 2, c.match(/\{entry:[^}]*\}/g)?.join(' '));
-		check(`links ${site.handle}: none still points to the ${sourceSite.handle} site`, !c.includes(`@${sourceSite.id}:url`));
+		check(`links ${site.handle}: none still points to the ${sourceSite.handle} site (but the news entry that isn't in ${site.handle})`, !withoutNews(c).includes(`@${sourceSite.id}:url`));
+		if (newsId) {
+			check(`links ${site.handle}: the link to the news entry, which is only in ${sourceSite.handle}, waits on its page`, c.includes(`{entry:${newsId}@${sourceSite.id}:url`));
+			const [news] = await q('SELECT status FROM supertext_links WHERE "elementId" = $1 AND "siteId" = $2 AND "linkId" = $3', [pageEntry.id, site.id, newsId]);
+			check(`links tab ${site.handle}: the link to the news entry is recorded as waiting`, news?.status === 'waiting', news?.status);
+		}
 		check(`images ${site.handle}: the image is the source's`, /<img src=\\"\{asset:\d+:url/.test(c));
 	}
 	// An editor puts a localized screenshot into the first target's page; translating again keeps it.
@@ -318,11 +326,11 @@ if (pageEntry) {
 	let relinked = '';
 	for (let i = 0; i < 40; i++) {
 		relinked = await pageContent(local.id);
-		if (!relinked.includes(`@${sourceSite.id}:url`)) break;
+		if (!withoutNews(relinked).includes(`@${sourceSite.id}:url`)) break;
 		await page.goto(`${B}/admin/dashboard`); // runs the queue in the demo (runQueueAutomatically)
 		await new Promise((r) => setTimeout(r, 1500));
 	}
-	check(`links ${local.handle}: Update links now points the waiting link to the article in ${local.handle}`, count(relinked, `{entry:${article.id}@${local.id}:url`) === 2 && !relinked.includes(`@${sourceSite.id}:url`), relinked.match(/\{entry:[^}]*\}/g)?.join(' '));
+	check(`links ${local.handle}: Update links now points the waiting link to the article in ${local.handle}`, count(relinked, `{entry:${article.id}@${local.id}:url`) === 2 && !withoutNews(relinked).includes(`@${sourceSite.id}:url`), relinked.match(/\{entry:[^}]*\}/g)?.join(' '));
 	const [relinkRow] = await q('SELECT status FROM supertext_links WHERE "elementId" = $1 AND "siteId" = $2 AND "linkId" = $3', [pageEntry.id, local.id, article.id]);
 	check('links tab: the link is recorded as translated again', relinkRow?.status === 'translated', relinkRow?.status);
 }

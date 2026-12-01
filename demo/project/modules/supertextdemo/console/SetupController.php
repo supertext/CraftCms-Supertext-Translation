@@ -75,7 +75,10 @@ class SetupController extends Controller
         $footer = $this->footer();
         $images = $this->images();
         $this->linksAndImage();
+        $news = $this->newsSection($section, $sites);
+        $this->waitingLinkExample($news);
         $this->grant($group, [
+            ...array_map(fn(string $action) => "{$action}:{$news->uid}", ['viewEntries', 'createEntries', 'saveEntries', 'viewPeerEntries', 'savePeerEntries', 'viewPeerEntryDrafts', 'savePeerEntryDrafts']),
             ...array_map(fn(string $action) => "{$action}:{$pages->uid}", ['viewEntries', 'createEntries', 'saveEntries', 'viewPeerEntries', 'savePeerEntries', 'viewPeerEntryDrafts', 'savePeerEntryDrafts']),
             "viewCategories:{$topics->uid}", "saveCategories:{$topics->uid}",
             "editGlobalSet:{$footer->uid}",
@@ -561,6 +564,78 @@ class SetupController extends Controller
             ],
         ]);
         $this->log('Supertext settings saved (formal tone for German, French, Italian).');
+    }
+
+    /**
+     * "News": a section whose entries choose their sites (unlike Articles and Pages, which are in
+     * every site), with the article's entry type. Its entry "Winter collection" is only in the
+     * primary site, so a translated link to it waits until it is added to the other sites.
+     *
+     * @param Site[] $sites
+     */
+    private function newsSection(Section $articles, array $sites): Section
+    {
+        $entries = Craft::$app->getEntries();
+        $section = $entries->getSectionByHandle('news');
+        if (!$section) {
+            $section = new Section([
+                'name' => 'News',
+                'handle' => 'news',
+                'type' => Section::TYPE_CHANNEL,
+                'propagationMethod' => PropagationMethod::Custom,
+                'enableVersioning' => true,
+            ]);
+            $section->setEntryTypes($articles->getEntryTypes());
+            $section->setSiteSettings(array_map(fn(Site $site) => new Section_SiteSettings([
+                'siteId' => $site->id,
+                'enabledByDefault' => true,
+                'hasUrls' => true,
+                'uriFormat' => 'news/{slug}',
+                'template' => 'articles/_entry',
+            ]), $sites));
+            $this->save($entries->saveSection($section), $section, 'section news');
+            $this->log('Section News added.');
+        }
+        if (!Entry::find()->sectionId($section->id)->site('*')->status(null)->exists()) {
+            $entry = new Entry([
+                'sectionId' => $section->id,
+                'typeId' => $section->getEntryTypes()[0]->id,
+                'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+                'title' => 'Winter collection',
+                'slug' => 'winter-collection',
+            ]);
+            $entry->setFieldValues([
+                'summary' => 'Twelve new pralines with cinnamon, chestnut and mulled wine.',
+                'body' => '<p>Our winter collection is in the shops from December.</p>',
+            ]);
+            $this->save(Craft::$app->getElements()->saveElement($entry), $entry, 'sample news entry');
+            $this->log('Sample news entry added (primary site only).');
+        }
+
+        return $section;
+    }
+
+    /**
+     * "About us" links to the news entry, which is only in the primary site: translating the page
+     * shows a waiting link on the Links tab, which is pointed to the entry once it is added to a site.
+     */
+    private function waitingLinkExample(Section $news): void
+    {
+        $primary = Craft::$app->getSites()->getPrimarySite();
+        $page = Entry::find()->section('pages')->slug('about-us')->siteId($primary->id)->status(null)->one();
+        $entry = Entry::find()->sectionId($news->id)->slug('winter-collection')->siteId($primary->id)->status(null)->one();
+        if (!$page || !$entry) {
+            return;
+        }
+        $value = $page->getFieldValue('content');
+        $html = \is_object($value) && method_exists($value, 'getRawContent') ? (string) $value->getRawContent() : (string) $value;
+        if (str_contains($html, '{entry:' . $entry->id . '@')) {
+            return;
+        }
+        $html .= '<p>New: our <a href="{entry:' . $entry->id . '@' . $primary->id . ':url||' . $entry->getUrl() . '}">winter collection</a> is in the shops from December.</p>';
+        $page->setFieldValue('content', $html);
+        $this->save(Craft::$app->getElements()->saveElement($page), $page, 'sample page news link');
+        $this->log('Sample page: link to the news entry added.');
     }
 
     /** @param Site[] $sites */
