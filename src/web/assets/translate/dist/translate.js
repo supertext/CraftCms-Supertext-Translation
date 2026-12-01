@@ -34,6 +34,8 @@
         // translation with the order credentials, translation files only while neither is set.
         const ai = info.configured;
         const orders = info.ordersConfigured && box.hasAttribute('data-can-order');
+        // Reviewed translation: the platform API (Classic API off) and the order permission.
+        const reviews = info.reviewsAvailable && box.hasAttribute('data-can-order');
         const files = !info.configured && !info.ordersConfigured;
         const date = (iso) => Craft.formatDate ? Craft.formatDate(new Date(iso)) : new Date(iso).toLocaleDateString();
         const aiHtml = `
@@ -81,13 +83,14 @@
                 <ul class="st-import-results" aria-live="polite"></ul>
             </details>`;
         const notSetUp = `<p class="warning">${esc(t('Supertext is not set up yet: an administrator needs to add the API key in the plugin settings.'))}</p>`;
-        body.innerHTML = (ai ? aiHtml : '') + (files ? notSetUp + filesHtml : '') + (orders ? orderHtml() : '')
+        body.innerHTML = (ai ? aiHtml : '') + (files ? notSetUp + filesHtml : '') + (reviews ? reviewHtml() : '') + (orders ? orderHtml() : '')
             || `<p class="light">${esc(t('Professional translation needs the permission Order professional translations.'))}</p>`;
 
         // The box sits inside Craft's edit form: its inputs must not count as changes to the element
         // (Craft would autosave a draft and show "unsaved changes").
         body.querySelectorAll('input, select, textarea, button').forEach((el) => el.setAttribute('form', 'supertext-no-form'));
         if (files) initFiles(body, elementId, siteId, info.sites);
+        if (reviews) initReviews(body, elementId, source, targets);
         if (orders) initOrders(body, elementId, source, targets);
         if (!ai) {
             return;
@@ -256,6 +259,130 @@
                 <summary>${esc(t('Order professional translation'))}</summary>
                 <div class="st-order-body"><div class="supertext-loading"><span class="spinner"></span></div></div>
             </details>`;
+    }
+
+    /** The *Order reviewed translation* section (filled when it is opened). */
+    function reviewHtml() {
+        return `
+            <details class="st-files st-review">
+                <summary>${esc(t('Order reviewed translation'))}</summary>
+                <div class="st-review-body"><div class="supertext-loading"><span class="spinner"></span></div></div>
+            </details>`;
+    }
+
+    /**
+     * Reviewed translation (AI translation checked by a Supertext linguist): price for the chosen
+     * sites, with or without a briefing, then the order (two clicks). Supertext delivers in hours; the
+     * plugin checks in the background and writes the review into the site.
+     */
+    function initReviews(body, elementId, source, targets) {
+        const details = body.querySelector('.st-review');
+        if (!details) return;
+        const panel = details.querySelector('.st-review-body');
+        let loaded = false;
+
+        const render = (data, placed = '') => {
+            const open = new Set(data.reviews.filter((r) => r.open).map((r) => r.siteId));
+            const list = `${placed}${data.reviews.length ? `
+                <p class="st-order-history"><a href="${esc(data.historyUrl)}">${esc(t('Order history'))}</a></p>` : ''}`;
+            panel.innerHTML = `
+                ${list}
+                <p class="st-hint">${esc(t('Supertext translates the saved version of this site with AI and a linguist checks the translation. When the review is delivered, it is written into the site.'))}</p>
+                <p class="st-label">${esc(t('Into'))}</p>
+                ${targets.map((s) => `
+                    <div class="st-site">
+                        <input type="checkbox" class="checkbox st-review-site" id="st-review-${s.id}" value="${s.id}" ${open.has(s.id) ? 'disabled' : ''}>
+                        <label for="st-review-${s.id}">${esc(s.name)} <code>${esc(s.language)}</code></label>
+                        ${open.has(s.id) ? `<span class="st-chip">${esc(t('In review'))}</span>` : ''}
+                    </div>`).join('')}
+                <p class="st-label"><label for="st-review-briefing">${esc(t('Briefing for the linguist (optional)'))}</label></p>
+                <textarea id="st-review-briefing" class="text fullwidth" rows="3" maxlength="2000"></textarea>
+                <p class="st-hint">${esc(t('Without a briefing, the linguist checks the translation (Verification). With one, they work to it: tone, audience, purpose (Optimisation).'))}</p>
+                <button type="button" class="btn st-review-quote">${esc(t('Get price'))}</button>
+                <div class="st-review-result" aria-live="polite"></div>`;
+            panel.querySelectorAll('input, select, textarea, button').forEach((el) => el.setAttribute('form', 'supertext-no-form'));
+
+            const briefing = panel.querySelector('#st-review-briefing');
+            const quoteButton = panel.querySelector('.st-review-quote');
+            const result = panel.querySelector('.st-review-result');
+            const sites = () => [...panel.querySelectorAll('.st-review-site:checked')].map((b) => Number(b.value));
+            // A changed choice makes the shown price stale.
+            const reset = () => { result.innerHTML = ''; };
+            briefing.addEventListener('input', reset);
+            panel.querySelectorAll('.st-review-site').forEach((b) => b.addEventListener('change', reset));
+
+            quoteButton.addEventListener('click', async () => {
+                const targetSiteIds = sites();
+                if (!targetSiteIds.length) {
+                    Craft.cp.displayError(t('Choose at least one site.'));
+                    return;
+                }
+                quoteButton.classList.add('loading');
+                quoteButton.disabled = true;
+                result.innerHTML = '';
+                try {
+                    const quote = (await Craft.sendActionRequest('POST', 'supertext-translation/reviews/quote', {
+                        data: { elementId, sourceSiteId: source.id, targetSiteIds, briefing: briefing.value },
+                    })).data;
+                    const total = money(quote.currency, quote.total);
+                    result.innerHTML = `
+                        <p class="st-label">${esc(quote.serviceLabel)} · ${esc(t('{count} words', { count: quote.wordCount }))}</p>
+                        <ul class="st-results">${quote.sites.map((s) => `<li>${esc(t('{site}: {price}, by {date}', { site: s.site, price: money(quote.currency, s.price), date: day(s.due) }))}</li>`).join('')}</ul>
+                        ${quote.sites.length > 1 ? `<p><strong>${esc(t('Total: {price}', { price: total }))}</strong></p>` : ''}
+                        <p class="st-hint">${esc(t('Ordering places a paid order with Supertext.'))}</p>
+                        <button type="button" class="btn submit st-review-place">${esc(t('Order'))}</button>
+                        <ul class="st-results st-order-results" aria-live="polite"></ul>`;
+                    result.querySelectorAll('button').forEach((el) => el.setAttribute('form', 'supertext-no-form'));
+                    const place = result.querySelector('.st-review-place');
+                    let armed = false;
+                    place.addEventListener('click', async () => {
+                        // Two clicks: the first one shows the price on the button.
+                        if (!armed) {
+                            armed = true;
+                            place.textContent = t('Confirm paid order: {price}', { price: total });
+                            return;
+                        }
+                        place.classList.add('loading');
+                        place.disabled = true;
+                        const list = result.querySelector('.st-order-results');
+                        try {
+                            const response = (await Craft.sendActionRequest('POST', 'supertext-translation/reviews/place', {
+                                data: { token: quote.token },
+                            })).data;
+                            list.innerHTML = response.results.map((r) => r.status === 'ordered'
+                                ? `<li class="ok">${esc(r.site)}: ${esc(t('ordered, in review'))}</li>`
+                                : `<li class="error">${esc(r.site)}: ${esc(r.message ?? '')}</li>`).join('');
+                            place.remove();
+                            const placed = `<ul class="st-results st-order-results">${list.innerHTML}</ul>`;
+                            setTimeout(() => load(placed), 1500);
+                        } catch (e) {
+                            list.innerHTML = `<li class="error">${esc(e?.response?.data?.message ?? e)}</li>`;
+                            place.classList.remove('loading');
+                            place.disabled = false;
+                            armed = false;
+                            place.textContent = t('Order');
+                        }
+                    });
+                } catch (e) {
+                    result.innerHTML = `<p class="error">${esc(e?.response?.data?.message ?? e)}</p>`;
+                } finally {
+                    quoteButton.classList.remove('loading');
+                    quoteButton.disabled = false;
+                }
+            });
+        };
+
+        const load = async (placed = '') => {
+            loaded = true;
+            try {
+                render((await Craft.sendActionRequest('GET', 'supertext-translation/reviews/info', { params: { elementId } })).data, placed);
+            } catch (e) {
+                panel.innerHTML = `<p class="error">${esc(e?.response?.data?.message ?? e)}</p>`;
+            }
+        };
+        details.addEventListener('toggle', () => {
+            if (details.open && !loaded) load();
+        });
     }
 
     function money(symbol, price) {

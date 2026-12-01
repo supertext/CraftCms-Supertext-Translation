@@ -188,6 +188,38 @@ To fire a real callback for one of your orders on demand, Supertext's **Write Ba
 
 The stand-in (`tests/docs/stand-in.mjs`) answers the order API under `/order/` (accountcheck `true`, `AccountValid: true`) (`SUPERTEXT_ORDER_URL=http://127.0.0.1:8765/order/`): types, upload, a quote by word count, the order (completed at once, with the sample translations as the Final file) and, a second later, the callback to the order's CallbackUrl. Unit tests: `tests/unit/OrderClientTest.php`, `tests/unit/OrderCallbackTest.php`.
 
+## Reviewed translation (fused file)
+
+AI translation checked by a Supertext linguist: Supertext's "fused" service on the platform API (`translate/fused/file`), through the bundled SDK's `V2\Client` (`orderFusedFile`, `getFusedFileStatus`, `downloadFusedFile`, `quoteFusedFile`) wrapped by `api/SupertextClient::quoteReview/orderReview/reviewStatus/downloadReview` (reason `review_needs_platform_api` with *Classic API* on). Offered only with *Classic API* off (`Reviews::available()`), same workspace key, permission `supertext-translation:order`.
+
+```
+Supertext box → "Order reviewed translation" (translate.js initReviews)
+   │ GET  actions/supertext-translation/reviews/info?elementId=   available + this element's reviews (open per site)
+   │ POST actions/supertext-translation/reviews/quote  { elementId, sourceSiteId, targetSiteIds[], briefing }
+   ▼   per target site: Translator::exportFile(HTML) → POST translate/fused/file/quote (multipart: file, source_lang,
+   │   target_lang, politeness, briefing) → ReviewQuotes::combine(); Craft cache "supertext-review-quote:<token>" (1 h)
+   │ POST actions/supertext-translation/reviews/place  { token }   (token deleted: one order per quote)
+   ▼   per site: ReviewRecord (status ordering) → POST translate/fused/file → translationId, status in_progress, dueDate
+   │   → Reviews::scheduleCheck(): CheckReviewsJob in Craft's queue in 600 s (cache flag: one queued at a time)
+   ▼
+CheckReviewsJob → Reviews::checkOpen() → per open review: GET …/{id}/status
+   ├ failed    → status failed, error (Supertext's reason)
+   ├ completed → GET …/{id}/translation (HTML comes back as HTML) → OrderCallback::restoreHead()
+   │             → reference checked → Translator::importFile($file, includeChanged: true, overwrite: true) → dateWritten
+   └ still open → the job queues itself again. History tab → "Update status": Reviews::check() on demand.
+```
+
+Decisions:
+
+- **One HTML file per site, not text requests:** `translate/fused/text` takes one plain string (3,000 characters, 12,000 with a briefing, no tag handling, a minimum price per order). The HTML translation file keeps every field, the markup and the segment keys, so a page is one order and the write-back is the import, as for professional translation. Supertext returns an HTML file as HTML (a PDF as DOCX); a DOCX answer to an HTML order would be Supertext's bug.
+- **Polling, no webhook:** the site needn't be reachable, and there's no webhook secret to keep. The queue job checks every `Reviews::CHECK_INTERVAL` (600 s) while a review is open; Supertext promises delivery in hours. The cache flag `supertext-review-check-scheduled` (expires on its own) keeps a single job queued.
+- **Service:** a non-blank briefing orders Optimisation, none Verification (`briefing_applied`). Supertext's `service_label` is stored for display only.
+- **Prices:** `prices` has one entry, the workspace's currency; stored as `price`/`currency` per site. Due date = order time + `estimated_duration_in_seconds` from the quote.
+- **Table `supertext_reviews`** (migration `m261202_000000_reviews`, schema 1.7.0), separate from `supertext_orders`: other ids (UUIDs), statuses and fields. Same rules as orders: once per review (`dateWritten`), overwrite, source changes don't hold texts back, one open review per element and site; a completed review whose write failed keeps its error and can be retried with *Update status*.
+- **Not (yet):** webhooks (`translation.fused_file.completed`, SDK `WebhookEventTypes`), cancelling, bulk ordering from the index, reviews in the live E2E run (paid).
+
+Unit tests: `tests/unit/ReviewsTest.php` (the client calls with a fake transport, the combined quote).
+
 ## Supertext SDK
 
 The protocol above, the retries, the language list, the API key check (`Client::checkApiKey()`, `Protocol::apiKeyFingerprint()`) and the `data-st-id` document come from the official Supertext PHP SDK ([Supertext/Supertext-API-SDK-Guide](https://github.com/Supertext/Supertext-API-SDK-Guide), 0.5.0): it provides the client, the key check and the translation files (`Files\TranslationFiles`, no API calls). The version reports are no longer in the SDK (since 0.3.0) but in *Supertext Plugin Health* (below). The plugin ships a copy in `lib/supertext-sdk/` with its namespace changed from `Supertext\Sdk` to `supertext\crafttranslation\sdk` (everything that talks to the API is in its `V1` sub-namespace, `supertext\crafttranslation\sdk\V1`, folder `src/V1/`; Composer autoloads it from the plugin's `composer.json`), so sites install nothing extra and another package that requires the SDK itself can't clash with it. `lib/supertext-sdk/COMMIT` names the SDK revision, `VERSION` its version.
@@ -444,4 +476,5 @@ Planned: submit the package to Packagist and the Craft Plugin Store.
 - Re-translating overwrites manual changes in the translated fields (with *Overwrite existing translations*). A translation memory and reviewers' corrections come from the review service when a site has *Translation review* on; corrections reach Craft only with the next translation (no push).
 - Not in the Plugin Store / on Packagist yet.
 - The language list is the SDK's (October 2026); a language Supertext adds later can be used before the SDK knows it only if the site already stores its code. A future version could read `GET features` live.
+- Reviewed translation: platform API only (*Classic API* off); checked every 10 minutes by the queue, no webhook; no cancelling, no bulk ordering; not covered by the live E2E run (it costs money).
 - Professional translation: no cancelling from Craft (do it on supertext.com), no screenshots for translators, no bulk ordering from the index, no Commando Center check of the order credentials.

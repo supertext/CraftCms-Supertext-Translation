@@ -15,6 +15,9 @@ use supertext\crafttranslation\sdk\V1\Protocol;
 use supertext\crafttranslation\sdk\V1\Segment;
 use supertext\crafttranslation\sdk\V1\SupertextException as SdkException;
 use supertext\crafttranslation\sdk\V2\Client as ClientV2;
+use supertext\crafttranslation\sdk\V2\FusedOrder;
+use supertext\crafttranslation\sdk\V2\FusedQuote;
+use supertext\crafttranslation\sdk\V2\FusedStatus;
 use supertext\crafttranslation\sdk\V2\Protocol as ProtocolV2;
 use supertext\crafttranslation\sdk\V2\SupertextException as SdkExceptionV2;
 
@@ -47,6 +50,9 @@ final class SupertextClient
      * only (it speaks API v1).
      */
     public const REVIEW_URL = 'https://localizationreview-production.up.railway.app/v1/';
+
+    /** Supertext's limit for the briefing of a reviewed translation. */
+    public const MAX_BRIEFING_CHARACTERS = 2000;
 
     /** Name in the User-Agent (with the plugin's version), same as in the version reports. */
     public const USER_AGENT = 'CraftCms-Supertext-Translation';
@@ -289,6 +295,60 @@ final class SupertextClient
         }
 
         return $result;
+    }
+
+    /**
+     * Reviewed translation (Supertext's "fused" service, platform API only): what reviewing the HTML
+     * translation file into one language costs and how long it takes. Without a briefing the service
+     * is Verification (a linguist checks the AI translation), with one it is Optimisation (the linguist
+     * works to the briefing).
+     */
+    public function quoteReview(string $html, string $filename, string $sourceLanguage, string $targetLanguage, string $politeness = 'default', ?string $briefing = null): FusedQuote
+    {
+        $sdk = $this->platform();
+
+        return $this->call(fn (): FusedQuote => $sdk->quoteFusedFile($html, $filename, $sourceLanguage, $targetLanguage, $politeness, self::briefing($briefing)));
+    }
+
+    /** Orders a reviewed translation of the HTML translation file (paid). */
+    public function orderReview(string $html, string $filename, string $sourceLanguage, string $targetLanguage, string $politeness = 'default', ?string $briefing = null): FusedOrder
+    {
+        $sdk = $this->platform();
+
+        return $this->call(fn (): FusedOrder => $sdk->orderFusedFile($html, $filename, $sourceLanguage, $targetLanguage, $politeness, self::briefing($briefing)));
+    }
+
+    /** Where a reviewed translation has got to: in_progress, completed or failed (with the reason). */
+    public function reviewStatus(string $translationId): FusedStatus
+    {
+        $sdk = $this->platform();
+
+        return $this->call(fn (): FusedStatus => $sdk->getFusedFileStatus($translationId));
+    }
+
+    /** The reviewed file (HTML, as it was sent), or null while the review is still running. */
+    public function downloadReview(string $translationId): ?string
+    {
+        $sdk = $this->platform();
+
+        return $this->call(fn (): ?string => $sdk->downloadFusedFile($translationId)?->content);
+    }
+
+    /** The briefing as Supertext takes it: null when blank (Verification), at most 2,000 characters. */
+    public static function briefing(?string $briefing): ?string
+    {
+        $briefing = trim((string) $briefing);
+
+        return $briefing === '' ? null : mb_substr($briefing, 0, self::MAX_BRIEFING_CHARACTERS);
+    }
+
+    private function platform(): ClientV2
+    {
+        if (!$this->sdk instanceof ClientV2) {
+            throw SupertextException::because('review_needs_platform_api', 'Reviewed translations use Supertext’s platform API: turn off Classic API in the plugin settings and enter a workspace key.');
+        }
+
+        return $this->sdk;
     }
 
     /** Cost-free check that the key is accepted (`GET features`, or `GET account` on the platform API). */

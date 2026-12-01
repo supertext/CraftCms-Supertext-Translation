@@ -16,9 +16,10 @@
     <p>{{ 'Orders for {title}.'|t('supertext-translation', { title: elementTitle ?? '#' ~ elementId }) }} <a href="{{ url('supertext/history') }}">{{ 'Show all orders'|t('supertext-translation') }}</a></p>
 {% endif %}
 
-{% if rows is empty %}
+{% if rows is empty and reviews is empty %}
     <p class="light">{{ 'No professional translations ordered yet. Order them in the Supertext box of an entry, category, global set or asset.'|t('supertext-translation') }}</p>
-{% else %}
+{% elseif rows is not empty %}
+    {% if reviews is not empty %}<h2>{{ 'Professional translations'|t('supertext-translation') }}</h2>{% endif %}
     <table class="data fullwidth">
         <thead>
             <tr>
@@ -54,6 +55,59 @@
                         {% if configured and row.orderId and not row.written %}
                             <form method="post" accept-charset="UTF-8">
                                 {{ actionInput('supertext-translation/orders/refresh') }}
+                                {{ csrfInput() }}
+                                {{ redirectInput(redirect) }}
+                                {{ hiddenInput('id', row.id) }}
+                                <button type="submit" class="btn small">{{ 'Update status'|t('supertext-translation') }}</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endif %}
+
+{% if reviews is not empty %}
+    <h2>{{ 'Reviewed translations'|t('supertext-translation') }}</h2>
+    <p>{{ 'AI translations checked by Supertext’s linguists. The plugin asks Supertext every 10 minutes (Craft’s queue) and writes a delivered review into the site.'|t('supertext-translation') }}</p>
+    <table class="data fullwidth">
+        <thead>
+            <tr>
+                <th>{{ 'Ordered'|t('supertext-translation') }}</th>
+                <th>{{ 'Content'|t('supertext-translation') }}</th>
+                <th>{{ 'Into'|t('supertext-translation') }}</th>
+                <th>{{ 'Service'|t('supertext-translation') }}</th>
+                <th>{{ 'Price'|t('supertext-translation') }}</th>
+                <th>{{ 'Status'|t('supertext-translation') }}</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in reviews %}
+                <tr>
+                    <td>{{ row.ordered|date('short') }}</td>
+                    <td>{% if row.editUrl %}<a href="{{ row.editUrl }}">{{ row.title }}</a>{% else %}{{ row.title }}{% endif %}</td>
+                    <td>{{ row.site }}</td>
+                    <td>{{ row.serviceLabel ?: (row.service == 'optimisation' ? 'Optimisation'|t('supertext-translation') : 'Verification'|t('supertext-translation')) }}{% if row.due %}<div class="light smalltext">{{ 'Due {date}'|t('supertext-translation', { date: row.due|date('short') }) }}</div>{% endif %}{% if row.briefing %}<div class="light smalltext" title="{{ row.briefing }}">{{ 'With briefing'|t('supertext-translation') }}</div>{% endif %}</td>
+                    <td>{% if row.price is not null %}{{ row.currency }} {{ row.price }}{% endif %}<div class="light smalltext">{{ '{count} words'|t('supertext-translation', { count: row.wordCount ?? 0 }) }}</div></td>
+                    <td>
+                        {% if row.written %}
+                            <span class="status-label green"><span class="status green"></span><span class="status-label-text">{{ 'Written into the site'|t('supertext-translation') }}</span></span>
+                        {% elseif row.status == 'failed' %}
+                            <span class="status-label red"><span class="status red"></span><span class="status-label-text">{{ 'Failed'|t('supertext-translation') }}</span></span>
+                        {% elseif row.status == 'completed' %}
+                            <span class="status-label orange"><span class="status orange"></span><span class="status-label-text">{{ 'Delivered, not written'|t('supertext-translation') }}</span></span>
+                        {% else %}
+                            <span class="status-label orange"><span class="status orange"></span><span class="status-label-text">{{ 'In review'|t('supertext-translation') }}</span></span>
+                        {% endif %}
+                        {% if row.checked and row.open %}<div class="light smalltext">{{ 'Checked {date}'|t('supertext-translation', { date: row.checked|date('short') }) }}</div>{% endif %}
+                        {% if row.error %}<div class="error smalltext">{{ row.error }}</div>{% endif %}
+                    </td>
+                    <td>
+                        {% if row.translationId and not row.written and row.status != 'failed' %}
+                            <form method="post" accept-charset="UTF-8">
+                                {{ actionInput('supertext-translation/reviews/refresh') }}
                                 {{ csrfInput() }}
                                 {{ redirectInput(redirect) }}
                                 {{ hiddenInput('id', row.id) }}

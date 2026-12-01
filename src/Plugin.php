@@ -41,6 +41,7 @@ use supertext\crafttranslation\models\Settings;
 use supertext\crafttranslation\pluginhealth\KeyCheck;
 use supertext\crafttranslation\services\LinkIndex;
 use supertext\crafttranslation\services\Orders;
+use supertext\crafttranslation\services\Reviews;
 use supertext\crafttranslation\services\Reporting;
 use supertext\crafttranslation\services\Translator;
 use supertext\crafttranslation\web\assets\translate\TranslateAsset;
@@ -61,6 +62,7 @@ use yii\web\Response;
  * @property-read Translator $translator
  * @property-read Reporting $reporting
  * @property-read Orders $orders
+ * @property-read Reviews $reviews
  * @method Settings getSettings()
  */
 class Plugin extends BasePlugin
@@ -70,7 +72,7 @@ class Plugin extends BasePlugin
     /** Ordering professional translations costs money: a permission of its own. */
     public const PERMISSION_ORDER = 'supertext-translation:order';
 
-    public string $schemaVersion = '1.6.0';
+    public string $schemaVersion = '1.7.0';
     public bool $hasCpSettings = true;
 
     /** Admins see the settings read-only where admin changes are off (getSettingsResponse is overridden). */
@@ -79,7 +81,7 @@ class Plugin extends BasePlugin
     public static function config(): array
     {
         return [
-            'components' => ['translator' => Translator::class, 'reporting' => Reporting::class, 'orders' => Orders::class, 'links' => LinkIndex::class],
+            'components' => ['translator' => Translator::class, 'reporting' => Reporting::class, 'orders' => Orders::class, 'reviews' => Reviews::class, 'links' => LinkIndex::class],
         ];
     }
 
@@ -162,6 +164,12 @@ class Plugin extends BasePlugin
     {
         /** @var Orders */
         return $this->get('orders');
+    }
+
+    public function getReviews(): Reviews
+    {
+        /** @var Reviews */
+        return $this->get('reviews');
     }
 
     public function getLinks(): LinkIndex

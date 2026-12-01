@@ -16,6 +16,7 @@ use supertext\crafttranslation\helpers\Messages;
 use supertext\crafttranslation\Plugin;
 use supertext\crafttranslation\records\OrderRecord;
 use supertext\crafttranslation\services\Orders;
+use supertext\crafttranslation\services\Reviews;
 use yii\web\Response;
 
 /**
@@ -27,7 +28,7 @@ use yii\web\Response;
  *   POST actions/supertext-translation/orders/refresh           { id } → the order's status (and the write-back once done)
  *   POST actions/supertext-translation/orders/test-connection   admins: Supertext's accountcheck of the order credentials
  *   POST actions/supertext-translation/orders/callback          public: Supertext's call when an order is done
- *   GET  admin/supertext/history[?elementId=]       the History tab: every order (or one element's)
+ *   GET  admin/supertext/history[?elementId=]       the History tab: every order and reviewed translation (or one element's)
  *
  * All but the callback need the permission *Order professional translations*. The callback needs no
  * login and no CSRF token: it only acts on a body with ReferenceData signed by this site.
@@ -92,8 +93,18 @@ class OrdersController extends Controller
             $rows[] = $row;
         }
 
+        $reviews = [];
+        foreach ($plugin->getReviews()->all(200, $elementId > 0 ? $elementId : null) as $record) {
+            $row = Reviews::row($record);
+            $element = $row['elementId'] !== null ? $translator->elementInSite($row['elementId'], (int) $record->sourceSiteId) : null;
+            $row['editUrl'] = $element?->getCpEditUrl();
+            $title ??= $row['title'];
+            $reviews[] = $row;
+        }
+
         return $this->renderTemplate('supertext-translation/_history', [
             'rows' => $rows,
+            'reviews' => $reviews,
             'elementId' => $elementId,
             'elementTitle' => $title,
             'configured' => $plugin->getSettings()->ordersConfigured(),

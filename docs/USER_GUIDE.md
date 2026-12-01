@@ -134,6 +134,23 @@ Changing the sites or the translation type after *Get price* clears the price: g
 
 Texts that you change in the source after ordering are still written with the translation of the version you ordered.
 
+## Order a reviewed translation
+
+With Supertext's platform API, you can also order an **AI translation checked by a Supertext linguist**. It is quicker and cheaper than a professional translation, and comes back by itself like one. **Ordering costs money**, so you only see this with the permission *Order professional translations (paid)*. It is offered while your administrator has turned off **Classic API** in the plugin settings (the review runs on Supertext's platform API).
+
+Open the entry in the site you translate **from** and save your changes first: Supertext gets the saved version. In the Supertext box, open **Order reviewed translation**:
+
+1. Tick the sites under **Into**. A site with a review on its way is marked *In review* and can't be ticked.
+2. Optionally write a **Briefing for the linguist** (up to 2,000 characters): tone, audience, what the text is for. **Without a briefing**, the linguist checks the AI translation (*Verification*). **With one**, they work to it (*Optimisation*), which changes price and delivery time.
+3. Click **Get price**. Supertext counts the words and shows the service, the price per site and the expected delivery (*by …*); for several sites, the total.
+4. Click **Order**. The button changes to *Confirm paid order: CHF …*: click it again to order. Each site is its own order (*ordered, in review*).
+
+Changing the sites or the briefing after *Get price* clears the price: get a new one. A price is valid for one hour.
+
+**When the review is delivered**, the plugin writes it into the target site: as a new revision, with the same rules as an AI translation (Matrix, CKEditor formatting, links, *Save translations as drafts*). It replaces the site's texts. The plugin asks Supertext every 10 minutes in the background, so a delivered review can take up to 10 minutes to appear. Reviews are listed on the *History* tab under **Reviewed translations** (*Order history* in the box), with the service, price, due date and status: *In review*, *Written into the site*, *Failed* with Supertext's reason, or *Delivered, not written* with the error. **Update status** asks Supertext at once and retries a write that failed.
+
+Texts that you change in the source after ordering are still written with the review of the version you ordered.
+
 ## Translate many entries at once
 
 In the list of entries (or categories, or assets), select items, open the **actions menu** (gear icon) and choose **Translate with Supertext**. Each selected item is translated from the site the list shows into all its other sites, in the background. Sites that already have their own text are skipped; to overwrite them, use the box on the item's page.

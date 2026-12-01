@@ -13,6 +13,7 @@ use craft\db\Table;
 use supertext\crafttranslation\records\ImageRecord;
 use supertext\crafttranslation\records\LinkRecord;
 use supertext\crafttranslation\records\OrderRecord;
+use supertext\crafttranslation\records\ReviewRecord;
 use supertext\crafttranslation\records\TranslationRecord;
 use supertext\crafttranslation\services\Reporting;
 
@@ -42,12 +43,14 @@ class Install extends Migration
         m261128_000000_images::createImagesTable($this);
         m261130_000000_orders::createOrdersTable($this);
         m261201_000000_links::createLinksTable($this);
+        m261202_000000_reviews::createReviewsTable($this);
 
         return true;
     }
 
     public function safeDown(): bool
     {
+        $this->dropTableIfExists(ReviewRecord::TABLE);
         $this->dropTableIfExists(LinkRecord::TABLE);
         $this->dropTableIfExists(OrderRecord::TABLE);
         $this->dropTableIfExists(ImageRecord::TABLE);
