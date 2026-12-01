@@ -11,6 +11,7 @@ namespace supertext\crafttranslation\jobs;
 use Craft;
 use craft\queue\BaseJob;
 use supertext\crafttranslation\Plugin;
+use supertext\crafttranslation\records\ReviewRecord;
 use supertext\crafttranslation\services\Reviews;
 
 /**
@@ -19,8 +20,19 @@ use supertext\crafttranslation\services\Reviews;
  */
 class CheckReviewsJob extends BaseJob
 {
+    /** Set by Supertext's webhook: check only this review, once (the periodic check keeps running). */
+    public ?int $reviewId = null;
+
     public function execute($queue): void
     {
+        if ($this->reviewId !== null) {
+            $record = ReviewRecord::findOne($this->reviewId);
+            if ($record instanceof ReviewRecord && Plugin::getInstance()->getReviews()->available()) {
+                Plugin::getInstance()->getReviews()->check($record);
+            }
+
+            return;
+        }
         Reviews::checkStarted();
         $reviews = Plugin::getInstance()->getReviews();
         if (!$reviews->available()) {

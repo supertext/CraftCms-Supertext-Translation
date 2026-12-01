@@ -25,13 +25,22 @@ use yii\web\Response;
  *   POST actions/supertext-translation/reviews/quote             { elementId, sourceSiteId, targetSiteIds[], briefing } → price
  *   POST actions/supertext-translation/reviews/place             { token } → one order per site
  *   POST actions/supertext-translation/reviews/refresh           { id } → the review's status (and the write-back once delivered)
+ *   POST actions/supertext-translation/reviews/webhook           public: Supertext's webhook (Standard Webhooks signature)
  *
- * All need the permission *Order professional translations* (reviews are paid too).
+ * All but the webhook need the permission *Order professional translations* (reviews are paid too). The
+ * webhook needs a valid signature from the secret stored when it was registered (Reviews::ensureWebhook()).
  */
 class ReviewsController extends Controller
 {
+    protected array|bool|int $allowAnonymous = ['webhook'];
+
     public function beforeAction($action): bool
     {
+        if ($action->id === 'webhook') {
+            $this->enableCsrfValidation = false;
+
+            return parent::beforeAction($action);
+        }
         if (!parent::beforeAction($action)) {
             return false;
         }
@@ -115,5 +124,19 @@ class ReviewsController extends Controller
         }
 
         return $user;
+    }
+
+    /** Supertext's webhook: verified with the stored secret; only queues a check of the review it names. */
+    public function actionWebhook(): Response
+    {
+        $this->requirePostRequest();
+        $headers = [];
+        foreach ($this->request->getHeaders() as $name => $values) {
+            $headers[(string) $name] = implode(', ', $values);
+        }
+        $status = Plugin::getInstance()->getReviews()->handleWebhook($headers, $this->request->getRawBody());
+        $this->response->setStatusCode($status);
+
+        return $this->asJson(['ok' => $status === 200]);
     }
 }

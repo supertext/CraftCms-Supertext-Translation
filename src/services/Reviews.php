@@ -10,12 +10,15 @@ namespace supertext\crafttranslation\services;
 
 use Craft;
 use craft\elements\User;
+use craft\db\Query;
 use craft\helpers\Db;
+use craft\helpers\Json;
 use craft\helpers\Queue;
 use craft\helpers\StringHelper;
 use supertext\crafttranslation\api\FileExchange;
 use supertext\crafttranslation\api\OrderCallback;
 use supertext\crafttranslation\api\ReviewQuotes;
+use supertext\crafttranslation\api\ReviewWebhook;
 use supertext\crafttranslation\api\SupertextClient;
 use supertext\crafttranslation\api\SupertextException;
 use supertext\crafttranslation\helpers\Messages;
@@ -23,6 +26,7 @@ use supertext\crafttranslation\jobs\CheckReviewsJob;
 use supertext\crafttranslation\Plugin;
 use supertext\crafttranslation\records\ReviewRecord;
 use supertext\crafttranslation\sdk\Files\TranslationFileError;
+use supertext\crafttranslation\sdk\V2\Webhooks;
 use yii\base\Component;
 
 /**
@@ -56,6 +60,12 @@ class Reviews extends Component
 
     private const QUOTE_TTL = 3600;
     private const CHECK_SCHEDULED = 'supertext-review-check-scheduled';
+
+    /** Public: Supertext's webhook for reviewed translations (see actionWebhook()). */
+    public const WEBHOOK_ACTION = 'supertext-translation/reviews/webhook';
+
+    /** Row in supertext_state: the registered webhook (id, address, key tag, encrypted secret). */
+    private const WEBHOOK_STATE = 'review-webhook';
 
     /** Reviewed translations are offered: an API key with *Classic API* off (the platform API). */
     public function available(): bool
@@ -226,10 +236,115 @@ class Reviews extends Component
             }
         }
         if ($ordered) {
+            $this->ensureWebhook();
             self::scheduleCheck();
         }
 
         return $results;
+    }
+
+    /** The webhook's public address (Craft's action URL on the primary site), or null without a site URL. */
+    public function webhookUrl(): ?string
+    {
+        $siteUrl = Plugin::getInstance()->getReporting()->siteUrl();
+        if ($siteUrl === null) {
+            return null;
+        }
+        $config = Craft::$app->getConfig()->getGeneral();
+        $path = $config->actionTrigger . '/' . self::WEBHOOK_ACTION;
+
+        return $config->omitScriptNameInUrls
+            ? $siteUrl . '/' . $path
+            : $siteUrl . '/index.php?' . ($config->pathParam ?: 'p') . '=' . $path;
+    }
+
+    /**
+     * Registers Supertext's webhook for reviewed translations once per site address and key (after the first
+     * order), so a delivered review is written within seconds. Only for public https addresses; never fails
+     * an order: without the webhook, the queue job's polling picks the review up.
+     */
+    public function ensureWebhook(): void
+    {
+        $url = $this->webhookUrl();
+        $settings = Plugin::getInstance()->getSettings();
+        if ($url === null || !ReviewWebhook::isPublicUrl($url) || !$this->available()) {
+            return;
+        }
+        $tag = ReviewWebhook::keyTag($settings->getApiKey());
+        $stored = self::webhookState();
+        if (ReviewWebhook::isCurrent($stored, $url, $tag)) {
+            return;
+        }
+        $client = Plugin::getInstance()->getTranslator()->client();
+        try {
+            if ($stored !== null && \is_string($stored['id'] ?? null) && ($stored['key'] ?? null) === $tag) {
+                try {
+                    $client->deleteWebhook($stored['id']); // the old address, same workspace
+                } catch (\Throwable) {
+                    // gone already
+                }
+            }
+            $webhook = $client->registerReviewWebhook($url);
+            if ($webhook->secret === null || $webhook->secret === '') {
+                return;
+            }
+            self::saveWebhookState([
+                'id' => $webhook->id,
+                'url' => $url,
+                'key' => $tag,
+                'secret' => base64_encode(Craft::$app->getSecurity()->encryptByKey($webhook->secret)),
+            ]);
+        } catch (\Throwable $e) {
+            Craft::warning('Supertext webhook for reviewed translations not registered: ' . $e->getMessage(), __METHOD__);
+        }
+    }
+
+    /**
+     * Supertext's webhook call: verifies the signature with the stored secret and queues a check of the review
+     * it names (the check fetches status and file from Supertext; nothing from the call itself is written).
+     *
+     * @param array<string, string|list<string>> $headers
+     * @return int HTTP status for the answer
+     */
+    public function handleWebhook(array $headers, string $rawBody): int
+    {
+        $stored = self::webhookState();
+        $secret = \is_string($stored['secret'] ?? null) ? base64_decode($stored['secret'], true) : false;
+        $secret = $secret !== false ? Craft::$app->getSecurity()->decryptByKey($secret) : false;
+        if (!\is_string($secret) || $secret === '') {
+            return 404;
+        }
+        try {
+            $event = Webhooks::verify($secret, $headers, $rawBody);
+        } catch (\Throwable) {
+            return 401;
+        }
+        $translationId = ReviewWebhook::translationId($event);
+        if ($translationId === null) {
+            return 200; // webhook.test or an event this site doesn't need
+        }
+        /** @var ReviewRecord|null $record */
+        $record = ReviewRecord::find()->where(['translationId' => $translationId, 'dateWritten' => null])->one();
+        if ($record !== null && $record->status === self::STATUS_IN_PROGRESS) {
+            Queue::push(new CheckReviewsJob(['reviewId' => (int) $record->id]));
+        }
+
+        return 200;
+    }
+
+    /** @return array<string, mixed>|null */
+    private static function webhookState(): ?array
+    {
+        $value = (new Query())->select(['value'])->from(Reporting::STATE_TABLE)->where(['name' => self::WEBHOOK_STATE])->scalar();
+        $state = \is_string($value) ? Json::decodeIfJson($value) : null;
+
+        return \is_array($state) ? $state : null;
+    }
+
+    /** @param array<string, mixed> $state */
+    private static function saveWebhookState(array $state): void
+    {
+        Db::upsert(Reporting::STATE_TABLE, ['name' => self::WEBHOOK_STATE, 'value' => Json::encode($state)]);
     }
 
     /** Asks Supertext where the review has got to and writes a delivered one into the site (once). */
