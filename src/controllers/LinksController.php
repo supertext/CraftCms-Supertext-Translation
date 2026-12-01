@@ -20,7 +20,7 @@ use yii\web\Response;
 /**
  * The Links tab of the plugin's settings page (services\LinkIndex):
  *
- *   GET  admin/supertext-translation/links[?status=waiting|translated|kept&page=]
+ *   GET  admin/supertext/links[?status=waiting|translated|kept&page=]
  *   POST actions/supertext-translation/links/keep    { id, kept: 1|0 }  keep a waiting link on the source site's page, or wait again
  *   POST actions/supertext-translation/links/update                     check every translation with waiting links again
  *

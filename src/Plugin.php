@@ -136,10 +136,12 @@ class Plugin extends BasePlugin
             });
         }
 
-        // The settings page's History tab has its own address, so editors who may order can open it too.
+        // The settings page's Links and History tabs have their own addresses, so editors can open them too.
+        // Not under supertext-translation/: Craft answers 403 there to anyone without access to the plugin's
+        // own control panel section (which this plugin doesn't have).
         Event::on(UrlManager::class, UrlManager::EVENT_REGISTER_CP_URL_RULES, function (RegisterUrlRulesEvent $event) {
-            $event->rules['supertext-translation/history'] = 'supertext-translation/orders/history';
-            $event->rules['supertext-translation/links'] = 'supertext-translation/links/index';
+            $event->rules['supertext/history'] = 'supertext-translation/orders/history';
+            $event->rules['supertext/links'] = 'supertext-translation/links/index';
         });
 
         // Global sets have their own edit page without a sidebar: the box goes below the fields.
@@ -222,10 +224,10 @@ class Plugin extends BasePlugin
         }
         $user = Craft::$app->getUser();
         if ($user->checkPermission(self::PERMISSION)) {
-            $tabs['links'] = ['label' => Craft::t('supertext-translation', 'Links'), 'url' => UrlHelper::cpUrl('supertext-translation/links')];
+            $tabs['links'] = ['label' => Craft::t('supertext-translation', 'Links'), 'url' => UrlHelper::cpUrl('supertext/links')];
         }
         if ($user->checkPermission(self::PERMISSION_ORDER)) {
-            $tabs['history'] = ['label' => Craft::t('supertext-translation', 'History'), 'url' => UrlHelper::cpUrl('supertext-translation/history')];
+            $tabs['history'] = ['label' => Craft::t('supertext-translation', 'History'), 'url' => UrlHelper::cpUrl('supertext/history')];
         }
 
         return $tabs;

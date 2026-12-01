@@ -13,7 +13,7 @@
 <p>{{ 'Professional translations ordered from Supertext. When Supertext has finished a translation, it is written into the site automatically. If your site can’t be reached from the internet, use Update status.'|t('supertext-translation') }}</p>
 
 {% if elementId %}
-    <p>{{ 'Orders for {title}.'|t('supertext-translation', { title: elementTitle ?? '#' ~ elementId }) }} <a href="{{ url('supertext-translation/history') }}">{{ 'Show all orders'|t('supertext-translation') }}</a></p>
+    <p>{{ 'Orders for {title}.'|t('supertext-translation', { title: elementTitle ?? '#' ~ elementId }) }} <a href="{{ url('supertext/history') }}">{{ 'Show all orders'|t('supertext-translation') }}</a></p>
 {% endif %}
 
 {% if rows is empty %}

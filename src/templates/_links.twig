@@ -24,7 +24,7 @@
 
 <div class="btngroup" style="margin-bottom: 14px">
     {% for key, label in labels %}
-        <a class="btn{{ (status ?? 'all') == key ? ' active' }}" href="{{ url('supertext-translation/links', key == 'all' ? {} : { status: key }) }}"{% if (status ?? 'all') == key %} aria-current="page"{% endif %}>{{ label }} ({{ counts[key] ?? 0 }})</a>
+        <a class="btn{{ (status ?? 'all') == key ? ' active' }}" href="{{ url('supertext/links', key == 'all' ? {} : { status: key }) }}"{% if (status ?? 'all') == key %} aria-current="page"{% endif %}>{{ label }} ({{ counts[key] ?? 0 }})</a>
     {% endfor %}
 </div>
 
@@ -64,7 +64,7 @@
                             <form method="post" accept-charset="UTF-8">
                                 {{ actionInput('supertext-translation/links/keep') }}
                                 {{ csrfInput() }}
-                                {{ redirectInput('supertext-translation/links' ~ (status ? '?status=' ~ status : '')) }}
+                                {{ redirectInput('supertext/links' ~ (status ? '?status=' ~ status : '')) }}
                                 {{ hiddenInput('id', row.id) }}
                                 {{ hiddenInput('kept', row.status == 'waiting' ? 1 : 0) }}
                                 <button type="submit" class="btn small">{{ row.status == 'waiting' ? 'Keep the source site’s page'|t('supertext-translation') : 'Wait for the page in this site'|t('supertext-translation') }}</button>
@@ -78,9 +78,9 @@
 
     {% if pages > 1 %}
         <p>
-            {% if page > 1 %}<a class="btn small" href="{{ url('supertext-translation/links', (status ? { status: status } : {})|merge({ page: page - 1 })) }}">←</a>{% endif %}
+            {% if page > 1 %}<a class="btn small" href="{{ url('supertext/links', (status ? { status: status } : {})|merge({ page: page - 1 })) }}">←</a>{% endif %}
             {{ '{page} of {pages}'|t('supertext-translation', { page: page, pages: pages }) }}
-            {% if page < pages %}<a class="btn small" href="{{ url('supertext-translation/links', (status ? { status: status } : {})|merge({ page: page + 1 })) }}">→</a>{% endif %}
+            {% if page < pages %}<a class="btn small" href="{{ url('supertext/links', (status ? { status: status } : {})|merge({ page: page + 1 })) }}">→</a>{% endif %}
         </p>
     {% endif %}
 {% endif %}
@@ -89,7 +89,7 @@
 <form method="post" accept-charset="UTF-8">
     {{ actionInput('supertext-translation/links/update') }}
     {{ csrfInput() }}
-    {{ redirectInput('supertext-translation/links' ~ (status ? '?status=' ~ status : '')) }}
+    {{ redirectInput('supertext/links' ~ (status ? '?status=' ~ status : '')) }}
     <button type="submit" class="btn">{{ 'Update links now'|t('supertext-translation') }}</button>
     <span class="light">{{ 'Waiting links are pointed to their pages by themselves. This checks them all again, for example after pages were added to a site in a way that skipped Craft’s save events (an import, a direct database change).'|t('supertext-translation') }}</span>
 </form>

@@ -319,7 +319,7 @@ if (pageEntry) {
 	// A waiting link (as if the article hadn't been in the site at translation time) is pointed by *Update links now*.
 	await q('UPDATE elements_sites SET content = replace(content::text, $3, $4)::jsonb WHERE "elementId" = $1 AND "siteId" = $2', [pageEntry.id, local.id, `{entry:${article.id}@${local.id}:url`, `{entry:${article.id}@${sourceSite.id}:url`]);
 	await q('UPDATE supertext_links SET status = $3 WHERE "elementId" = $1 AND "siteId" = $2', [pageEntry.id, local.id, 'waiting']);
-	await page.goto(`${B}/admin/supertext-translation/links?status=waiting`);
+	await page.goto(`${B}/admin/supertext/links?status=waiting`);
 	check('links tab: lists the waiting link', (await page.locator('table.data tbody tr').count()) >= 1);
 	await page.locator('form:has(input[value="supertext-translation/links/update"]) button').click();
 	await page.waitForLoadState();
@@ -393,9 +393,9 @@ if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
 		await box.locator('.st-order summary').click();
 		const history = box.locator('.st-order-history a');
 		await history.waitFor({ timeout: 60_000 });
-		check('orders: the box links to the order history', /supertext-translation\/history\?elementId=/.test(await history.getAttribute('href')));
+		check('orders: the box links to the order history', /supertext\/history\?elementId=/.test(await history.getAttribute('href')));
 		await history.click();
-		await admin.waitForURL(/supertext-translation\/history/);
+		await admin.waitForURL(/supertext\/history/);
 		const historyText = await admin.locator('#content').textContent();
 		check('orders: the History tab lists the order as written into the site', historyText.includes('Written into the site'), historyText.slice(0, 300));
 		check('orders: the settings page has the tabs Settings, Links and History', (await admin.locator('#tabs [role="tab"]').count()) === 3);

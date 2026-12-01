@@ -145,7 +145,7 @@ How it works:
 - The finished translation replaces the target site's texts (a new revision; with *Save translations as drafts* on, a draft). It is written once per order.
 - One open order per entry and site: a site with an order on its way can't be ordered again until its translation is written.
 - *Update status* (polling) marks a written order *Collected* at Supertext, as Supertext asks of integrations that poll; with the callback, Supertext does that itself.
-- The plugin's settings page has three tabs: *Settings*, *Links* (see *Point links to the translated pages*; users with *Translate content with Supertext*) and **History**, which lists every order with its price, delivery, status and a link to the order on supertext.com, with **Update status**. *History* has its own address (`admin/supertext-translation/history`), so users with *Order professional translations* open it too, without the *Settings* tab (they reach it with *Order history* in the Supertext box). Where `allowAdminChanges` is off, administrators see the settings read-only and the history as usual.
+- The plugin's settings page has three tabs: *Settings*, *Links* (see *Point links to the translated pages*; users with *Translate content with Supertext*) and **History**, which lists every order with its price, delivery, status and a link to the order on supertext.com, with **Update status**. *History* has its own address (`admin/supertext/history`), so users with *Order professional translations* open it too, without the *Settings* tab (they reach it with *Order history* in the Supertext box). Where `allowAdminChanges` is off, administrators see the settings read-only and the history as usual.
 
 ## Which fields are translated
 

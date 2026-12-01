@@ -27,7 +27,7 @@ use yii\web\Response;
  *   POST actions/supertext-translation/orders/refresh           { id } → the order's status (and the write-back once done)
  *   POST actions/supertext-translation/orders/test-connection   admins: Supertext's accountcheck of the order credentials
  *   POST actions/supertext-translation/orders/callback          public: Supertext's call when an order is done
- *   GET  admin/supertext-translation/history[?elementId=]       the History tab: every order (or one element's)
+ *   GET  admin/supertext/history[?elementId=]       the History tab: every order (or one element's)
  *
  * All but the callback need the permission *Order professional translations*. The callback needs no
  * login and no CSRF token: it only acts on a body with ReferenceData signed by this site.
@@ -70,7 +70,7 @@ class OrdersController extends Controller
                 'siteId' => $row['siteId'],
                 'open' => !$row['written'] && $row['status'] !== 'failed',
             ], $orders->forElement($elementId)),
-            'historyUrl' => UrlHelper::cpUrl('supertext-translation/history', ['elementId' => $elementId]),
+            'historyUrl' => UrlHelper::cpUrl('supertext/history', ['elementId' => $elementId]),
         ]);
     }
 
@@ -99,7 +99,7 @@ class OrdersController extends Controller
             'configured' => $plugin->getSettings()->ordersConfigured(),
             'tabs' => $plugin->settingsTabs(),
             'pluginName' => $plugin->name,
-            'redirect' => 'supertext-translation/history' . ($elementId > 0 ? '?elementId=' . $elementId : ''),
+            'redirect' => 'supertext/history' . ($elementId > 0 ? '?elementId=' . $elementId : ''),
         ]);
     }
 
