@@ -27,10 +27,8 @@ use craft\events\RegisterUrlRulesEvent;
 use craft\helpers\Html;
 use craft\helpers\UrlHelper;
 use craft\services\UserPermissions;
-use craft\services\Utilities;
 use craft\web\Controller;
 use craft\web\UrlManager;
-use supertext\crafttranslation\utilities\ImagesUtility;
 use supertext\crafttranslation\api\Languages;
 use supertext\crafttranslation\api\OrderClient;
 use supertext\crafttranslation\api\Reporting as ApiReporting;
@@ -107,10 +105,6 @@ class Plugin extends BasePlugin
             ];
         });
 
-        // Utilities → Supertext images (localized images kept when translations are overwritten).
-        Event::on(Utilities::class, Utilities::EVENT_REGISTER_UTILITIES, function (RegisterComponentTypesEvent $event) {
-            $event->types[] = ImagesUtility::class;
-        });
 
         foreach ([Entry::class, Category::class, Asset::class] as $type) {
             Event::on($type, Element::EVENT_REGISTER_ACTIONS, function (RegisterElementActionsEvent $event) {
@@ -144,6 +138,7 @@ class Plugin extends BasePlugin
         Event::on(UrlManager::class, UrlManager::EVENT_REGISTER_CP_URL_RULES, function (RegisterUrlRulesEvent $event) {
             $event->rules['supertext/history'] = 'supertext-translation/orders/history';
             $event->rules['supertext/links'] = 'supertext-translation/links/index';
+            $event->rules['supertext/images'] = 'supertext-translation/images/index';
         });
 
         // Global sets have their own edit page without a sidebar: the box goes below the fields.
@@ -220,7 +215,7 @@ class Plugin extends BasePlugin
 
     /**
      * Tabs of the settings page: *Settings* (Craft's plugin settings, admins only), *Links* (links in
-     * translations, services\LinkIndex) and *History* (the professional translation orders). Craft hides the tabs when only one is left (editors).
+     * translations, services\LinkIndex), *Images* (images in translated CKEditor texts) and *History* (the professional translation orders). Craft hides the tabs when only one is left (editors).
      *
      * @return array<string, array{label: string, url: string}>
      */
@@ -233,6 +228,7 @@ class Plugin extends BasePlugin
         $user = Craft::$app->getUser();
         if ($user->checkPermission(self::PERMISSION)) {
             $tabs['links'] = ['label' => Craft::t('supertext-translation', 'Links'), 'url' => UrlHelper::cpUrl('supertext/links')];
+            $tabs['images'] = ['label' => Craft::t('supertext-translation', 'Images'), 'url' => UrlHelper::cpUrl('supertext/images')];
         }
         if ($user->checkPermission(self::PERMISSION_ORDER)) {
             $tabs['history'] = ['label' => Craft::t('supertext-translation', 'History'), 'url' => UrlHelper::cpUrl('supertext/history')];

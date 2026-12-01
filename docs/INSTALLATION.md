@@ -44,7 +44,7 @@ You need a Supertext account and an API key:
 
 The **API key** field in the plugin settings links to both pages.
 
-**Which API:** **Classic API** below the key is on by default: the plugin uses Supertext's classic API with a key from supertext.com → Integrations → API. Turn it off to try Supertext's new **platform API** with a workspace key (it starts with `st_live_`; see [Supertext's API documentation](https://www.supertext.com/en/neo/documentation/api)). The two use different keys: keep the classic key in `SUPERTEXT_API_KEY` and put the workspace key in `SUPERTEXT_API_KEY_V2` (the **Platform API key** field below *Classic API* references it); the plugin uses whichever key belongs to the API that is switched on. Without `SUPERTEXT_API_KEY_V2`, the platform API uses `SUPERTEXT_API_KEY`. The platform API doesn't keep links and lists as reliably as the classic API yet (a link can end up on another word, a list's markup can break), and *Translation review* works with the Classic API only, so check its translations before publishing.
+**Which API:** the **Classic API** switch at the top of the settings is on by default: the plugin uses Supertext's classic API with a key from supertext.com → Integrations → API. Turn it off to try Supertext's new **platform API** with a workspace key (it starts with `st_live_`; see [Supertext's API documentation](https://www.supertext.com/en/neo/documentation/api)). The two use different keys: keep the classic key in `SUPERTEXT_API_KEY` and put the workspace key in `SUPERTEXT_API_KEY_V2` (the **Platform API key** field references it; the settings show only the key field of the API that is switched on, and with the Classic API also *Supertext API* and *Custom API address*); the plugin uses whichever key belongs to the API that is switched on. Without `SUPERTEXT_API_KEY_V2`, the platform API uses `SUPERTEXT_API_KEY`. The platform API doesn't keep links and lists as reliably as the classic API yet (a link can end up on another word, a list's markup can break), and *Translation review* works with the Classic API only, so check its translations before publishing.
 
 1. Add the key to the server's environment, e.g. in `.env`:
 
@@ -55,7 +55,7 @@ The **API key** field in the plugin settings links to both pages.
    ```
 
    You can paste it with or without the `Supertext-Auth-Key ` (or `Bearer `) prefix that Supertext shows. The plugin sends it as `Authorization: Supertext-Auth-Key <key>` (Classic API) or `Authorization: Bearer <key>` (platform API).
-2. *Settings → Plugins → Supertext Translation*: the **API key** field already contains `$SUPERTEXT_API_KEY`. Keep the variable reference there: the setting is stored in the project config, and with the reference the key itself never ends up in your repository.
+2. *Settings → Plugins → Supertext Translation*: the **API key** field (shown while *Classic API* is on) already contains `$SUPERTEXT_API_KEY`; the **Platform API key** field (shown while it is off) `$SUPERTEXT_API_KEY_V2`. Keep the variable reference there: the setting is stored in the project config, and with the reference the key itself never ends up in your repository.
 3. Save the settings. The plugin then checks the key automatically (a cost-free call to the Supertext API; nothing is translated or billed) and shows the result: *API key checked: the connection to Supertext works.*, *Supertext rejected the API key* (with the links to create an account and generate a key), *No API key is set yet*, or that Supertext couldn't be reached. An invalid key never blocks saving. The **API key check** on the settings page shows the latest result with its time; **Test connection** checks again.
 
 ![The plugin settings: API key as $SUPERTEXT_API_KEY, Classic API on, Supertext API "Live", custom API address, the API key check with Test connection, the API address in use and the language table](images/06-settings.png)
@@ -147,7 +147,7 @@ How it works:
 - The finished translation replaces the target site's texts (a new revision; with *Save translations as drafts* on, a draft). It is written once per order.
 - One open order per entry and site: a site with an order on its way can't be ordered again until its translation is written.
 - *Update status* (polling) marks a written order *Collected* at Supertext, as Supertext asks of integrations that poll; with the callback, Supertext does that itself.
-- The plugin's settings page has three tabs: *Settings*, *Links* (see *Point links to the translated pages*; users with *Translate content with Supertext*) and **History**, which lists every order with its price, delivery, status and a link to the order on supertext.com, with **Update status**. *History* has its own address (`admin/supertext/history`), so users with *Order professional translations* open it too, without the *Settings* tab (they reach it with *Order history* in the Supertext box). Where `allowAdminChanges` is off, administrators see the settings read-only and the history as usual.
+- The plugin's settings page has four tabs: *Settings*, *Links* (see *Point links to the translated pages*) and *Images* (see *Localized images*), both for users with *Translate content with Supertext*, and **History**, which lists every order with its price, delivery, status and a link to the order on supertext.com, with **Update status**. *History* has its own address (`admin/supertext/history`), so users with *Order professional translations* open it too, without the *Settings* tab (they reach it with *Order history* in the Supertext box). Where `allowAdminChanges` is off, administrators see the settings read-only and the history as usual.
 
 ## Reviewed translation
 
@@ -201,7 +201,7 @@ All settings are in *Settings → Plugins → Supertext Translation* and stored 
 
 ![The Saving section of the settings: Save translations as drafts (off), Point links to the translated pages (on), Translate page addresses (slugs) set to Only the first time and the note about images in CKEditor text](images/13-settings-saving.png)
 
-**Localized images** need no setting: when a translation is overwritten, a site's own images in CKEditor text are kept as long as the source's image in that place doesn't change. *Utilities → Supertext images* lists them and the ones to check; it needs the *Utilities → Supertext images* permission (administrators have it).
+**Localized images** need no setting: when a translation is overwritten, a site's own images in CKEditor text are kept as long as the source's image in that place doesn't change. The **Images** tab of the plugin's settings page lists them and the ones to check (users with *Translate content with Supertext*).
 
 Translated slugs follow Craft's own slug rules: set `limitAutoSlugsToAscii` in `config/general.php` to get `chocolat-suisse-expedie` instead of `chocolat-suisse-expédié`.
 
@@ -268,7 +268,7 @@ The index action *Translate with Supertext* (entries, categories, assets) transl
 | *This file belongs to another system* / *This file wasn't exported by the Supertext plugin* | The file comes from another Supertext plugin, or the translation tool removed the file's header (HTML: the `supertext:` meta tags; XLIFF: the `<file>` attributes). Export again and keep them. |
 | No *Open draft* link, the live entry was changed | *Save translations as drafts* is off, or the content is a category, global set or asset (no drafts in Craft). |
 | A link still points to the source site's page | *Point links to the translated pages* is off, the page isn't in the target site yet (the *Links* tab shows it as *waiting*; it is pointed when the page is saved in that site, or with **Update links now**), it was kept on the source site's page on the *Links* tab, or the address isn't one of the source site's pages (another site, a redirect, a page Craft doesn't route). Waiting links are pointed by a queue job: check that the queue runs. |
-| *Utilities → Supertext images* is missing | The user lacks the utility's permission (*Utilities → Supertext images* under *General* in the user group's permissions). |
+| The *Images* tab is missing | The user lacks the permission *Translate content with Supertext*. (Before 1.5, this list was *Utilities → Supertext images*.) |
 | A localized image was replaced by the source's | The source's image in that place was replaced (the site gets the new one, marked *to check*), or images were added or removed in that site only. Put the site's image back and click *Mark as checked*. |
 | A translated page kept its old (or the source's) address | *Translate page addresses (slugs)* is *Only the first time* and the site already had its own slug, or it is *Never*. Change the slug by hand or choose *Always*. A one-word slug is never translated. |
 | A field isn't translated | Its Translation Method is *Not translatable*, or its type isn't supported (see above). |

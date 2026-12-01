@@ -156,8 +156,8 @@ async function shot(page, locator, name, margin = 10) {
   }
   await page.setViewportSize({ width: 1280, height: 900 })
 
-  // Utilities → Supertext images, after the page "About us" (with an image) was translated.
-  await go(page, '/admin/utilities/supertext-images')
+  // The Images tab, after the page "About us" (with an image) was translated.
+  await go(page, '/admin/supertext/images')
   await shot(page, page.locator('#content').first(), '14-images-utility.png', 0)
 
   await go(page, '/admin/settings/sites')

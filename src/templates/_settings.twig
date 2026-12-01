@@ -2,6 +2,18 @@
 
 <blockquote class="note">{{ 'The Supertext box on the edit pages shows only what is set up here: Translate (Supertext AI) with an API key, Order professional translation with the account email and Order API Key below (and the permission to order), Export for translation and Import translation (XLIFF or HTML files) only while neither is set.'|t('supertext-translation') }}</blockquote>
 
+{{ forms.lightswitchField({
+    label: 'Classic API'|t('supertext-translation'),
+    instructions: 'On: Supertext\'s classic API, with an API key from supertext.com → Integrations → API. Off: Supertext\'s new platform API, with a workspace key (it starts with `st_live_`).'|t('supertext-translation'),
+    id: 'classicApi',
+    name: 'classicApi',
+    on: settings.classicApi,
+    toggle: 'supertext-classic-api',
+    reverseToggle: 'supertext-platform-api',
+}) }}
+
+<div id="supertext-classic-api"{% if not settings.classicApi %} class="hidden"{% endif %}>
+
 {{ forms.autosuggestField({
     label: 'API key'|t('supertext-translation'),
     instructions: 'No Supertext account yet? <a href="{signupUrl}" target="_blank" rel="noopener">Create one at supertext.com</a>. Generate your API key at <a href="{apiKeyUrl}" target="_blank" rel="noopener">supertext.com → Integrations → API</a> (requires the Admin role). Use an environment variable such as `$SUPERTEXT_API_KEY` so the key stays out of the project config. With or without the `Supertext-Auth-Key` prefix.'|t('supertext-translation', {
@@ -11,23 +23,6 @@
     id: 'apiKey',
     name: 'apiKey',
     value: settings.apiKey,
-    suggestEnvVars: true,
-}) }}
-
-{{ forms.lightswitchField({
-    label: 'Classic API'|t('supertext-translation'),
-    instructions: 'On: Supertext\'s classic API, with an API key from supertext.com → Integrations → API. Off: Supertext\'s new platform API, with a workspace key (it starts with `st_live_`).'|t('supertext-translation'),
-    id: 'classicApi',
-    name: 'classicApi',
-    on: settings.classicApi,
-}) }}
-
-{{ forms.autosuggestField({
-    label: 'Platform API key'|t('supertext-translation'),
-    instructions: 'Used while Classic API is off: a workspace key (it starts with `st_live_`). Use an environment variable such as `$SUPERTEXT_API_KEY_V2`. Empty: the API key above is used for both APIs.'|t('supertext-translation'),
-    id: 'apiKeyV2',
-    name: 'apiKeyV2',
-    value: settings.apiKeyV2,
     suggestEnvVars: true,
 }) }}
 
@@ -52,6 +47,21 @@
     suggestEnvVars: true,
     placeholder: 'https://api.supertext.com/v1/',
 }) }}
+
+</div>
+
+<div id="supertext-platform-api"{% if settings.classicApi %} class="hidden"{% endif %}>
+
+{{ forms.autosuggestField({
+    label: 'Platform API key'|t('supertext-translation'),
+    instructions: 'A workspace key (it starts with `st_live_`). Use an environment variable such as `$SUPERTEXT_API_KEY_V2` so the key stays out of the project config. If it is empty, the classic API key is used.'|t('supertext-translation'),
+    id: 'apiKeyV2',
+    name: 'apiKeyV2',
+    value: settings.apiKeyV2,
+    suggestEnvVars: true,
+}) }}
+
+</div>
 
 {{ forms.autosuggestField({
     label: 'Review service address'|t('supertext-translation'),
@@ -208,7 +218,7 @@
     ],
 }) }}
 
-<p class="light">{{ 'Images in CKEditor text: overwriting a translation keeps a site’s own images (such as localized screenshots) as long as the source’s image in that place doesn’t change. See Utilities → Supertext images.'|t('supertext-translation') }}</p>
+<p class="light">{{ 'Images in CKEditor text: overwriting a translation keeps a site’s own images (such as localized screenshots) as long as the source’s image in that place doesn’t change. The Images tab lists them.'|t('supertext-translation') }}</p>
 
 <hr>
 
