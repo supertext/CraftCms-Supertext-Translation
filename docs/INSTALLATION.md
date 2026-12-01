@@ -44,12 +44,14 @@ You need a Supertext account and an API key:
 
 The **API key** field in the plugin settings links to both pages.
 
-**Which API:** **Classic API** below the key is on by default: the plugin uses Supertext's classic API with a key from supertext.com → Integrations → API. Turn it off to try Supertext's new **platform API** with a workspace key (it starts with `st_live_`; see [Supertext's API documentation](https://www.supertext.com/en/neo/documentation/api)). The two use different keys, so put the matching one in `SUPERTEXT_API_KEY`. The platform API doesn't keep links and lists as reliably as the classic API yet (a link can end up on another word, a list's markup can break), and *Translation review* works with the Classic API only, so check its translations before publishing.
+**Which API:** **Classic API** below the key is on by default: the plugin uses Supertext's classic API with a key from supertext.com → Integrations → API. Turn it off to try Supertext's new **platform API** with a workspace key (it starts with `st_live_`; see [Supertext's API documentation](https://www.supertext.com/en/neo/documentation/api)). The two use different keys: keep the classic key in `SUPERTEXT_API_KEY` and put the workspace key in `SUPERTEXT_API_KEY_V2` (the **Platform API key** field below *Classic API* references it); the plugin uses whichever key belongs to the API that is switched on. Without `SUPERTEXT_API_KEY_V2`, the platform API uses `SUPERTEXT_API_KEY`. The platform API doesn't keep links and lists as reliably as the classic API yet (a link can end up on another word, a list's markup can break), and *Translation review* works with the Classic API only, so check its translations before publishing.
 
 1. Add the key to the server's environment, e.g. in `.env`:
 
    ```bash
    SUPERTEXT_API_KEY="your-key"
+   # optional, for the platform API (Classic API off):
+   SUPERTEXT_API_KEY_V2="st_live_…"
    ```
 
    You can paste it with or without the `Supertext-Auth-Key ` (or `Bearer `) prefix that Supertext shows. The plugin sends it as `Authorization: Supertext-Auth-Key <key>` (Classic API) or `Authorization: Bearer <key>` (platform API).
@@ -172,6 +174,7 @@ All settings are in *Settings → Plugins → Supertext Translation* and stored 
 | --- | --- | --- |
 | API key | `$SUPERTEXT_API_KEY` | The key or an environment variable reference. Without it the Supertext box has no *Translate* (AI translation); with neither it nor the order credentials, it shows *Export for translation* and *Import translation* instead. The settings page says this at the top. |
 | Classic API | On | On: Supertext's classic API (API v1) with a key from supertext.com → Integrations → API. Off: Supertext's new platform API (`https://api-platform.supertext.com/v1/`) with a workspace key (`st_live_…`); it doesn't keep links and lists as reliably yet, and *Translation review* needs the Classic API. `SUPERTEXT_API_V2_URL` on the server changes the platform API's address (stand-ins only). |
+| Platform API key | `$SUPERTEXT_API_KEY_V2` | The workspace key (`st_live_…`) or an environment variable reference, used while *Classic API* is off. Empty or an unset variable: *API key* is used for the platform API too. |
 | Supertext API | Live | *Live* (`https://api.supertext.com/v1/`), *Staging* or *Testing*. Classic API only. |
 | Custom API address | – | A different base URL (proxy, test server); may be an environment variable such as `$SUPERTEXT_API_URL`. Overrides *Supertext API*. For [Translation review](#translation-review) use the sites' switch instead. |
 | Review service address | Supertext's review service | Address of the review service for sites with *Translation review* on; may be an environment variable reference. Empty turns review off for every site. `SUPERTEXT_REVIEW_URL` on the server wins. Only change it when Supertext gives you another address. |
@@ -248,7 +251,7 @@ The index action *Translate with Supertext* (entries, categories, assets) transl
 | *Your Supertext translation limit is exceeded.* | The Supertext subscription's quota is used up. |
 | *Your Supertext credit is used up.* | Platform API: the Supertext account's credit is used up; top it up at supertext.com. |
 | *Supertext refused the request.* | Platform API: Supertext didn't accept the language or the form of address; check the site's *Supertext language* and form of address. Supertext's own explanation follows in brackets. |
-| *Supertext rejected the API key* after turning *Classic API* off or on | The two APIs use different keys: a workspace key (`st_live_…`) for the platform API, a key from supertext.com → Integrations → API for the Classic API. |
+| *Supertext rejected the API key* after turning *Classic API* off or on | The two APIs use different keys: a workspace key (`st_live_…`) for the platform API (*Platform API key*, `SUPERTEXT_API_KEY_V2`), a key from supertext.com → Integrations → API for the Classic API (*API key*, `SUPERTEXT_API_KEY`). Check that the variable for the API you switched on is set on the server. |
 | *Timed out waiting for the Supertext translation* | Very long content. Raise *Timeout* (and PHP's `max_execution_time`). |
 | *The file is too large (at most 10 MB)* for a smaller file | PHP's `upload_max_filesize` or `post_max_size` is lower than the file; raise them. |
 | *This file belongs to another system* / *This file wasn't exported by the Supertext plugin* | The file comes from another Supertext plugin, or the translation tool removed the file's header (HTML: the `supertext:` meta tags; XLIFF: the `<file>` attributes). Export again and keep them. |

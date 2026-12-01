@@ -22,6 +22,15 @@
     on: settings.classicApi,
 }) }}
 
+{{ forms.autosuggestField({
+    label: 'Platform API key'|t('supertext-translation'),
+    instructions: 'Used while Classic API is off: a workspace key (it starts with `st_live_`). Use an environment variable such as `$SUPERTEXT_API_KEY_V2`. Empty: the API key above is used for both APIs.'|t('supertext-translation'),
+    id: 'apiKeyV2',
+    name: 'apiKeyV2',
+    value: settings.apiKeyV2,
+    suggestEnvVars: true,
+}) }}
+
 {{ forms.selectField({
     label: 'Supertext API'|t('supertext-translation'),
     id: 'environment',
