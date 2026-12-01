@@ -20,6 +20,7 @@ use supertext\crafttranslation\sdk\V2\FusedQuote;
 use supertext\crafttranslation\sdk\V2\FusedStatus;
 use supertext\crafttranslation\sdk\V2\Protocol as ProtocolV2;
 use supertext\crafttranslation\sdk\V2\SupertextException as SdkExceptionV2;
+use supertext\crafttranslation\sdk\V2\Webhook;
 
 /**
  * Supertext's APIs through the Supertext PHP SDK bundled in lib/supertext-sdk: the *Classic API*
@@ -332,6 +333,24 @@ final class SupertextClient
         $sdk = $this->platform();
 
         return $this->call(fn (): ?string => $sdk->downloadFusedFile($translationId)?->content);
+    }
+
+    /** Registers the webhook for reviewed translations (platform API); its secret is in the result only this once. */
+    public function registerReviewWebhook(string $url): Webhook
+    {
+        $sdk = $this->platform();
+
+        return $this->call(fn (): Webhook => $sdk->createWebhook($url, ReviewWebhook::EVENT_TYPES, ReviewWebhook::DESCRIPTION));
+    }
+
+    public function deleteWebhook(string $webhookId): void
+    {
+        $sdk = $this->platform();
+        $this->call(function () use ($sdk, $webhookId): bool {
+            $sdk->deleteWebhook($webhookId);
+
+            return true;
+        });
     }
 
     /** The briefing as Supertext takes it: null when blank (Verification), at most 2,000 characters. */

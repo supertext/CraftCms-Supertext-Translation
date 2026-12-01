@@ -55,6 +55,23 @@ final class ReviewsTest extends TestCase
         }
     }
 
+    public function testRegistersTheWebhookForReviewedTranslations(): void
+    {
+        $client = $this->client([
+            ['status' => 201, 'body' => '{"id":"wh_9","url":"https://a.ch/hook","event_types":["translation.fused_file.completed","translation.fused_file.failed"],"description":"x","status":"active","created_at":"2026-12-01T22:00:00Z","consecutive_failures":0,"secret":"whsec_c2VjcmV0"}'],
+            ['status' => 204, 'body' => ''],
+        ]);
+
+        $webhook = $client->registerReviewWebhook('https://a.ch/hook');
+        self::assertSame(['wh_9', 'whsec_c2VjcmV0'], [$webhook->id, $webhook->secret]);
+        $client->deleteWebhook('wh_9');
+
+        self::assertSame(['POST', 'https://platform.test/v1/webhooks'], [$this->calls[0]['method'], $this->calls[0]['url']]);
+        $body = json_decode((string) $this->calls[0]['body'], true);
+        self::assertSame(['url' => 'https://a.ch/hook', 'event_types' => ['translation.fused_file.completed', 'translation.fused_file.failed'], 'description' => 'Supertext Translation for Craft CMS: reviewed translations'], $body);
+        self::assertSame(['DELETE', 'https://platform.test/v1/webhooks/wh_9'], [$this->calls[1]['method'], $this->calls[1]['url']]);
+    }
+
     public function testNoBriefingOrdersVerification(): void
     {
         $client = $this->client([['status' => 200, 'body' => '{"prices":{"eur":30},"estimated_duration_in_seconds":3600,"word_count":120,"character_count":700,"briefing_applied":false,"service_label":"Verification"}']]);
