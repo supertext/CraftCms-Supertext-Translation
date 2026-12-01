@@ -78,7 +78,7 @@
     <div class="flex">
         <button type="button" class="btn" data-supertext-test-button>{{ 'Test connection'|t('supertext-translation') }}</button>
     </div>
-    <p class="light">{{ 'API address in use:'|t('supertext-translation') }} <code>{{ settings.getBaseUrl() }}</code></p>
+    <p class="light">{{ 'API address in use:'|t('supertext-translation') }} <code>{{ settings.classicApi ? settings.getBaseUrl() : settings.getBaseUrlV2() }}</code></p>
 </div>
 
 <hr>
