@@ -1,5 +1,20 @@
-{# Utilities → Supertext orders (utilities/OrdersUtility). #}
+{# History tab of the plugin's settings page (OrdersController::actionHistory): professional translation orders. #}
+{% extends '_layouts/cp' %}
+{% set title = pluginName %}
+{% set docTitle = 'History'|t('supertext-translation') ~ ' - ' ~ pluginName %}
+{% set selectedTab = 'history' %}
+{# Like Craft's plugin settings page; editors who may order but aren't admins only see this tab. #}
+{% set crumbs = currentUser.admin ? [
+    { label: 'Settings'|t('app'), url: url('settings') },
+    { label: 'Plugins'|t('app'), url: url('settings/plugins') },
+] : [] %}
+
+{% block content %}
 <p>{{ 'Professional translations ordered from Supertext. When Supertext has finished a translation, it is written into the site automatically. If your site can’t be reached from the internet, use Update status.'|t('supertext-translation') }}</p>
+
+{% if elementId %}
+    <p>{{ 'Orders for {title}.'|t('supertext-translation', { title: elementTitle ?? '#' ~ elementId }) }} <a href="{{ url('supertext-translation/history') }}">{{ 'Show all orders'|t('supertext-translation') }}</a></p>
+{% endif %}
 
 {% if rows is empty %}
     <p class="light">{{ 'No professional translations ordered yet. Order them in the Supertext box of an entry, category, global set or asset.'|t('supertext-translation') }}</p>
@@ -36,11 +51,11 @@
                         {% if row.error %}<div class="error smalltext">{{ row.error }}</div>{% endif %}
                     </td>
                     <td>
-                        {% if canOrder and configured and row.orderId and not row.written %}
+                        {% if configured and row.orderId and not row.written %}
                             <form method="post" accept-charset="UTF-8">
                                 {{ actionInput('supertext-translation/orders/refresh') }}
                                 {{ csrfInput() }}
-                                {{ redirectInput('utilities/supertext-orders') }}
+                                {{ redirectInput(redirect) }}
                                 {{ hiddenInput('id', row.id) }}
                                 <button type="submit" class="btn small">{{ 'Update status'|t('supertext-translation') }}</button>
                             </form>
@@ -51,3 +66,4 @@
         </tbody>
     </table>
 {% endif %}
+{% endblock %}

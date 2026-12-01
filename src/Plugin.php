@@ -22,10 +22,14 @@ use craft\events\DefineHtmlEvent;
 use craft\events\RegisterElementActionsEvent;
 use craft\events\RegisterUserPermissionsEvent;
 use craft\events\RegisterComponentTypesEvent;
+use craft\events\RegisterUrlRulesEvent;
+use craft\helpers\Html;
+use craft\helpers\UrlHelper;
 use craft\services\UserPermissions;
 use craft\services\Utilities;
+use craft\web\Controller;
+use craft\web\UrlManager;
 use supertext\crafttranslation\utilities\ImagesUtility;
-use supertext\crafttranslation\utilities\OrdersUtility;
 use supertext\crafttranslation\api\Languages;
 use supertext\crafttranslation\api\OrderClient;
 use supertext\crafttranslation\api\Reporting as ApiReporting;
@@ -39,6 +43,7 @@ use supertext\crafttranslation\services\Reporting;
 use supertext\crafttranslation\services\Translator;
 use supertext\crafttranslation\web\assets\translate\TranslateAsset;
 use yii\base\Event;
+use yii\web\Response;
 
 /**
  * Supertext Translation: translates entries, categories, global sets and assets into the other
@@ -65,6 +70,9 @@ class Plugin extends BasePlugin
 
     public string $schemaVersion = '1.5.0';
     public bool $hasCpSettings = true;
+
+    /** Admins see the settings read-only where admin changes are off (getSettingsResponse is overridden). */
+    public bool $hasReadOnlyCpSettings = true;
 
     public static function config(): array
     {
@@ -98,7 +106,6 @@ class Plugin extends BasePlugin
         // Utilities → Supertext images (localized images kept when translations are overwritten).
         Event::on(Utilities::class, Utilities::EVENT_REGISTER_UTILITIES, function (RegisterComponentTypesEvent $event) {
             $event->types[] = ImagesUtility::class;
-            $event->types[] = OrdersUtility::class;
         });
 
         foreach ([Entry::class, Category::class, Asset::class] as $type) {
@@ -117,6 +124,11 @@ class Plugin extends BasePlugin
                 }
             });
         }
+
+        // The settings page's History tab has its own address, so editors who may order can open it too.
+        Event::on(UrlManager::class, UrlManager::EVENT_REGISTER_CP_URL_RULES, function (RegisterUrlRulesEvent $event) {
+            $event->rules['supertext-translation/history'] = 'supertext-translation/orders/history';
+        });
 
         // Global sets have their own edit page without a sidebar: the box goes below the fields.
         Craft::$app->getView()->hook('cp.globals.edit.content', function (array &$context) {
@@ -166,6 +178,52 @@ class Plugin extends BasePlugin
         } catch (\Throwable $e) {
             Craft::debug('Supertext key check after saving the settings skipped: ' . $e->getMessage(), __METHOD__);
         }
+    }
+
+    public function getSettingsResponse(): mixed
+    {
+        return $this->tabbedSettingsResponse(false);
+    }
+
+    public function getReadOnlySettingsResponse(): mixed
+    {
+        return $this->tabbedSettingsResponse(true);
+    }
+
+    /**
+     * Tabs of the settings page: *Settings* (Craft's plugin settings, admins only) and *History* (the
+     * professional translation orders). Craft hides the tabs when only one is left (editors).
+     *
+     * @return array<string, array{label: string, url: string}>
+     */
+    public function settingsTabs(): array
+    {
+        $tabs = [];
+        if (Craft::$app->getUser()->getIsAdmin()) {
+            $tabs['settings'] = ['label' => Craft::t('app', 'Settings'), 'url' => UrlHelper::cpUrl('settings/plugins/' . $this->handle)];
+        }
+        $tabs['history'] = ['label' => Craft::t('supertext-translation', 'History'), 'url' => UrlHelper::cpUrl('supertext-translation/history')];
+
+        return $tabs;
+    }
+
+    /** Craft's plugin settings page (same as the default one) with the tabs above. */
+    private function tabbedSettingsResponse(bool $readOnly): Response
+    {
+        $view = Craft::$app->getView();
+        $settingsHtml = $view->namespaceInputs(
+            fn() => $readOnly ? (string) Html::disableInputs(fn() => $this->settingsHtml()) : (string) $this->settingsHtml(),
+            'settings',
+        );
+        /** @var Controller $controller */
+        $controller = Craft::$app->controller;
+
+        return $controller->renderTemplate('supertext-translation/_plugin-settings', [
+            'plugin' => $this,
+            'settingsHtml' => $settingsHtml,
+            'readOnly' => $readOnly,
+            'tabs' => $this->settingsTabs(),
+        ]);
     }
 
     protected function createSettingsModel(): ?Model

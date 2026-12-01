@@ -266,13 +266,6 @@
         return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
     }
 
-    function statusText(order) {
-        if (order.written) return t('Written into the site');
-        if (order.status === 'failed') return t('Not ordered');
-        if (order.status === 'ordered' || order.status === 'ordering') return t('Ordered');
-        return order.status;
-    }
-
     /** Professional translation: price for the chosen sites and type, then the order (two clicks). */
     function initOrders(body, elementId, source, targets) {
         const details = body.querySelector('.st-order');
@@ -280,17 +273,12 @@
         const panel = details.querySelector('.st-order-body');
         let loaded = false;
 
-        const render = (data) => {
-            const open = new Set(data.orders.filter((o) => !o.written && o.status !== 'failed').map((o) => o.siteId));
-            const list = data.orders.length ? `
-                <p class="st-label">${esc(t('Orders'))}</p>
-                <ul class="st-order-list">${data.orders.map((o) => `
-                    <li class="${o.written ? 'ok' : o.status === 'failed' ? 'error' : 'pending'}">
-                        ${esc(o.site)}: ${esc(statusText(o))}${o.due && !o.written ? ` · ${esc(t('due {date}', { date: day(o.due) }))}` : ''}
-                        ${o.url ? ` · <a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(t('Supertext order {id}', { id: o.orderId }))}</a>` : ''}
-                        ${o.error ? `<br><span class="error">${esc(o.error)}</span>` : ''}
-                    </li>`).join('')}
-                </ul>` : '';
+        // `placed`: the result of an order just placed, kept when the section is drawn again.
+        const render = (data, placed = '') => {
+            const open = new Set(data.orders.filter((o) => o.open).map((o) => o.siteId));
+            // The orders themselves are on the History tab of the plugin's settings page.
+            const list = `${placed}${data.orders.length ? `
+                <p class="st-order-history"><a href="${esc(data.historyUrl)}">${esc(t('Order history'))}</a></p>` : ''}`;
             if (!data.configured) {
                 panel.innerHTML = `${list}<p class="warning">${esc(t('Professional translations are not set up yet: an administrator needs to enter the account email and the Order API Key in the plugin settings.'))}</p>`;
                 return;
@@ -383,7 +371,8 @@
                                 ? `<li class="ok">${esc(r.site)}: ${esc(t('ordered (Supertext order {id})', { id: r.orderId }))}</li>`
                                 : `<li class="error">${esc(r.site)}: ${esc(r.message ?? '')}</li>`).join('');
                             place.remove();
-                            setTimeout(load, 1500);
+                            const placed = `<ul class="st-results st-order-results">${list.innerHTML}</ul>`;
+                            setTimeout(() => load(placed), 1500);
                         } catch (e) {
                             list.innerHTML = `<li class="error">${esc(e?.response?.data?.message ?? e)}</li>`;
                             place.classList.remove('loading');
@@ -401,10 +390,10 @@
             });
         };
 
-        const load = async () => {
+        const load = async (placed = '') => {
             loaded = true;
             try {
-                render((await Craft.sendActionRequest('GET', 'supertext-translation/orders/info', { params: { elementId } })).data);
+                render((await Craft.sendActionRequest('GET', 'supertext-translation/orders/info', { params: { elementId } })).data, placed);
             } catch (e) {
                 panel.innerHTML = `<p class="error">${esc(e?.response?.data?.message ?? e)}</p>`;
             }

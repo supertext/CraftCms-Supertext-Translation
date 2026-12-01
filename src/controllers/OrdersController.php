@@ -9,6 +9,7 @@
 namespace supertext\crafttranslation\controllers;
 
 use Craft;
+use craft\helpers\UrlHelper;
 use craft\web\Controller;
 use supertext\crafttranslation\api\SupertextException;
 use supertext\crafttranslation\helpers\Messages;
@@ -26,6 +27,7 @@ use yii\web\Response;
  *   POST actions/supertext-translation/orders/refresh           { id } → the order's status (and the write-back once done)
  *   POST actions/supertext-translation/orders/test-connection   admins: Supertext's accountcheck of the order credentials
  *   POST actions/supertext-translation/orders/callback          public: Supertext's call when an order is done
+ *   GET  admin/supertext-translation/history[?elementId=]       the History tab: every order (or one element's)
  *
  * All but the callback need the permission *Order professional translations*. The callback needs no
  * login and no CSRF token: it only acts on a body with ReferenceData signed by this site.
@@ -60,10 +62,44 @@ class OrdersController extends Controller
         $elementId = (int) $this->request->getRequiredQueryParam('elementId');
         $configured = Plugin::getInstance()->getSettings()->ordersConfigured();
 
+        // The box only needs which sites have an open order; the list itself is on the History tab.
         return $this->asJson([
             'configured' => $configured,
             'types' => $configured ? $orders->types() : [],
-            'orders' => array_map(static fn(array $row) => $row + ['url' => $row['orderId'] !== null ? Orders::orderUrl($row['orderId']) : null], $orders->forElement($elementId)),
+            'orders' => array_map(static fn(array $row) => [
+                'siteId' => $row['siteId'],
+                'open' => !$row['written'] && $row['status'] !== 'failed',
+            ], $orders->forElement($elementId)),
+            'historyUrl' => UrlHelper::cpUrl('supertext-translation/history', ['elementId' => $elementId]),
+        ]);
+    }
+
+    /** The History tab of the plugin's settings page (also for editors who may order, who can't open the settings). */
+    public function actionHistory(): Response
+    {
+        $plugin = Plugin::getInstance();
+        $orders = $plugin->getOrders();
+        $translator = $plugin->getTranslator();
+        $elementId = (int) $this->request->getQueryParam('elementId', 0);
+        $rows = [];
+        $title = null;
+        foreach ($orders->all(200, $elementId > 0 ? $elementId : null) as $record) {
+            $row = Orders::row($record);
+            $element = $row['elementId'] !== null ? $translator->elementInSite($row['elementId'], (int) $record->sourceSiteId) : null;
+            $row['editUrl'] = $element?->getCpEditUrl();
+            $row['url'] = $row['orderId'] !== null ? Orders::orderUrl($row['orderId']) : null;
+            $title ??= $row['title'];
+            $rows[] = $row;
+        }
+
+        return $this->renderTemplate('supertext-translation/_history', [
+            'rows' => $rows,
+            'elementId' => $elementId,
+            'elementTitle' => $title,
+            'configured' => $plugin->getSettings()->ordersConfigured(),
+            'tabs' => $plugin->settingsTabs(),
+            'pluginName' => $plugin->name,
+            'redirect' => 'supertext-translation/history' . ($elementId > 0 ? '?elementId=' . $elementId : ''),
         ]);
     }
 

@@ -36,7 +36,7 @@ use yii\base\Component;
  * 3. Supertext calls back when the translation is done: callback() checks the signature, stores the
  *    status and writes the translated ("Final") file back through the import of *Import translation*
  *    (revision, nested entries, links, *Save translations as drafts*): once per order. refresh() does
- *    the same on demand (Utilities → Supertext orders), for sites Supertext can't reach.
+ *    the same on demand (History tab of the settings page), for sites Supertext can't reach.
  */
 class Orders extends Component
 {
@@ -443,11 +443,16 @@ class Orders extends Component
         ];
     }
 
-    /** All orders, newest first (Utilities → Supertext orders). @return list<OrderRecord> */
-    public function all(int $limit = 200): array
+    /** All orders, or one element's, newest first (the History tab). @return list<OrderRecord> */
+    public function all(int $limit = 200, ?int $elementId = null): array
     {
+        $query = OrderRecord::find()->orderBy(['id' => SORT_DESC])->limit($limit);
+        if ($elementId !== null) {
+            $query->where(['elementId' => $elementId]);
+        }
+
         /** @var list<OrderRecord> */
-        return OrderRecord::find()->orderBy(['id' => SORT_DESC])->limit($limit)->all();
+        return $query->all();
     }
 
     /** The public callback URL (Craft's action URL on the primary site). */

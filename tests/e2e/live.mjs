@@ -359,6 +359,17 @@ if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
 		}
 		check('orders: the callback wrote the translation into the site', Boolean(order?.dateWritten) && order.imported > 0 && !order.error, JSON.stringify(order));
 		check('orders: the status is the one from the callback', order?.status === 'Completed', order?.status);
+		// The box links to the History tab of the settings page, which lists the order as written.
+		await admin.reload();
+		await box.locator('.st-order summary').click();
+		const history = box.locator('.st-order-history a');
+		await history.waitFor({ timeout: 60_000 });
+		check('orders: the box links to the order history', /supertext-translation\/history\?elementId=/.test(await history.getAttribute('href')));
+		await history.click();
+		await admin.waitForURL(/supertext-translation\/history/);
+		const historyText = await admin.locator('#content').textContent();
+		check('orders: the History tab lists the order as written into the site', historyText.includes('Written into the site'), historyText.slice(0, 300));
+		check('orders: the settings page has the Settings and History tabs', (await admin.locator('#tabs [role="tab"]').count()) === 2);
 		const forged = await fetch(`${B}/actions/supertext-translation/orders/callback`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Id: 1, ReferenceData: 'craft-order:x', Status: 'Completed' }) });
 		check('orders: a callback without a valid signature is refused', forged.status === 403, String(forged.status));
 	} else {
