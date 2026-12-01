@@ -38,6 +38,12 @@ class Settings extends Model
      */
     public bool $classicApi = true;
 
+    /**
+     * Platform API key (workspace key, `st_live_…`) or an environment variable reference, used while *Classic API*
+     * is off. Empty or an unset variable: the API key above is used for both APIs.
+     */
+    public string $apiKeyV2 = '$SUPERTEXT_API_KEY_V2';
+
     /** Custom API base URL (overrides the environment), may be an env var reference. */
     public string $apiUrl = '';
 
@@ -104,11 +110,26 @@ class Settings extends Model
     /** "Send version information to Supertext" (SUPERTEXT_VERSION_REPORTS on the server wins). */
     public bool $versionReports = true;
 
+    /** The key for the API in use: the platform API key while *Classic API* is off (if set), else the API key. */
     public function getApiKey(): string
     {
+        if (!$this->classicApi) {
+            $platformKey = $this->getApiKeyV2();
+            if ($platformKey !== '') {
+                return $platformKey;
+            }
+        }
         $value = App::parseEnv($this->apiKey);
 
         return SupertextClient::normalizeKey(\is_string($value) ? $value : '');
+    }
+
+    /** The platform API key, '' when empty or an unset environment variable. */
+    public function getApiKeyV2(): string
+    {
+        $value = App::parseEnv($this->apiKeyV2);
+
+        return \is_string($value) && !str_starts_with(trim($value), '$') ? SupertextClient::normalizeKey($value) : '';
     }
 
     public function getOrderEmail(): string
@@ -267,7 +288,7 @@ class Settings extends Model
             [['saveMode'], 'in', 'range' => [self::SAVE_DRAFT, self::SAVE_DIRECT]],
             [['translateSlugs'], 'in', 'range' => Slugs::MODES],
             [['timeout'], 'integer', 'min' => 10, 'max' => 1800],
-            [['apiKey', 'apiUrl', 'reviewUrl', 'orderEmail', 'orderApiKey'], 'string'],
+            [['apiKey', 'apiKeyV2', 'apiUrl', 'reviewUrl', 'orderEmail', 'orderApiKey'], 'string'],
             [['serviceId'], 'integer', 'min' => 1],
             [['versionReports', 'saveAsDrafts', 'translateLinks', 'classicApi'], 'boolean'],
             [['languages'], 'validateLanguages'],

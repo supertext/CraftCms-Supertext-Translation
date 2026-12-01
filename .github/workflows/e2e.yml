@@ -167,7 +167,7 @@ jobs:
           docker run -d --name demo-live-v2 --network host \
             -e PORT=8083 -e PRIMARY_SITE_URL="$LIVE_V2_URL/" -e CRAFT_SECURITY_KEY \
             -e DATABASE_URL="$PG_SERVER" -e CRAFT_DEMO_DB_NAME=craft_live_v2 \
-            -e SUPERTEXT_API_KEY="$SUPERTEXT_API_KEY_V2" -e SUPERTEXT_CLASSIC_API=0 -e SUPERTEXT_VERSION_REPORTS=0 \
+            -e SUPERTEXT_API_KEY_V2 -e SUPERTEXT_CLASSIC_API=0 -e SUPERTEXT_VERSION_REPORTS=0 \
             -e DEMO_ADMIN_EMAIL -e DEMO_ADMIN_PASSWORD -e DEMO_EDITOR_EMAIL -e DEMO_EDITOR_PASSWORD \
             supertext-craft-demo
           timeout 300 sh -c "until curl -sf -o /dev/null $LIVE_V2_URL/admin/login; do sleep 3; done" || { docker logs demo-live-v2; exit 1; }
