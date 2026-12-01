@@ -12,34 +12,21 @@ use Craft;
 use craft\queue\BaseJob;
 use supertext\crafttranslation\Plugin;
 use supertext\crafttranslation\records\ReviewRecord;
-use supertext\crafttranslation\services\Reviews;
 
 /**
- * Checks the open reviewed translations at Supertext and writes the delivered ones into their sites
- * (services\Reviews). Queues itself again while a review is open.
+ * Checks one reviewed translation at Supertext and writes it into its site once delivered (services\Reviews).
+ * Queued by Supertext's webhook; there is no periodic check (the History tab's *Update status* does it by hand).
  */
 class CheckReviewsJob extends BaseJob
 {
-    /** Set by Supertext's webhook: check only this review, once (the periodic check keeps running). */
     public ?int $reviewId = null;
 
     public function execute($queue): void
     {
-        if ($this->reviewId !== null) {
-            $record = ReviewRecord::findOne($this->reviewId);
-            if ($record instanceof ReviewRecord && Plugin::getInstance()->getReviews()->available()) {
-                Plugin::getInstance()->getReviews()->check($record);
-            }
-
-            return;
-        }
-        Reviews::checkStarted();
-        $reviews = Plugin::getInstance()->getReviews();
-        if (!$reviews->available()) {
-            return; // Classic API on again or no key: the History tab can still update a review by hand.
-        }
-        if ($reviews->checkOpen() > 0) {
-            Reviews::scheduleCheck();
+        // A job queued by an earlier version (periodic check, no review id) does nothing.
+        $record = $this->reviewId !== null ? ReviewRecord::findOne($this->reviewId) : null;
+        if ($record instanceof ReviewRecord && Plugin::getInstance()->getReviews()->available()) {
+            Plugin::getInstance()->getReviews()->check($record);
         }
     }
 

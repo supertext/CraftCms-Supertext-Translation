@@ -37,13 +37,13 @@ use yii\base\Component;
  *              *Export for translation*), with a price quote per file from `translate/fused/file/quote`,
  *              added up. The files wait in Craft's cache under a token (1 hour, for the user who asked).
  *              With a briefing the service is Optimisation, without it Verification.
- * 2. place():  one order per target site (`translate/fused/file`), kept in the table supertext_reviews,
- *              and a CheckReviewsJob in Craft's queue.
+ * 2. place():  one order per target site (`translate/fused/file`), kept in the table supertext_reviews;
+ *              registers Supertext's webhook for reviewed translations (ensureWebhook()).
  * 3. check():  asks Supertext for the status; when the review is delivered, downloads the file (HTML
  *              comes back as HTML) and writes it into the site through the import of *Import
  *              translation* (revision, nested entries, links, *Save translations as drafts*): once per
- *              review. CheckReviewsJob does this every CHECK_INTERVAL seconds while a review is open; the
- *              History tab's *Update status* does it on demand. No webhook: the site needn't be reachable.
+ *              review. Supertext's webhook queues it (CheckReviewsJob) as soon as a review is done; the
+ *              History tab's *Update status* does it on demand (sites Supertext can't reach). No polling.
  */
 class Reviews extends Component
 {
@@ -55,11 +55,7 @@ class Reviews extends Component
     public const SERVICE_VERIFICATION = ReviewQuotes::VERIFICATION;
     public const SERVICE_OPTIMISATION = ReviewQuotes::OPTIMISATION;
 
-    /** Seconds between two checks of the open reviews (Supertext promises delivery in hours). */
-    public const CHECK_INTERVAL = 600;
-
     private const QUOTE_TTL = 3600;
-    private const CHECK_SCHEDULED = 'supertext-review-check-scheduled';
 
     /** Public: Supertext's webhook for reviewed translations (see actionWebhook()). */
     public const WEBHOOK_ACTION = 'supertext-translation/reviews/webhook';
@@ -237,7 +233,6 @@ class Reviews extends Component
         }
         if ($ordered) {
             $this->ensureWebhook();
-            self::scheduleCheck();
         }
 
         return $results;
@@ -378,27 +373,6 @@ class Reviews extends Component
         $record->save(false);
     }
 
-    /**
-     * Checks every open review (the queue job). A review that can't be checked stays open and is
-     * checked again next time. Returns how many are still open.
-     */
-    public function checkOpen(): int
-    {
-        $open = 0;
-        /** @var ReviewRecord $record */
-        foreach (ReviewRecord::find()->where(['status' => self::STATUS_IN_PROGRESS, 'dateWritten' => null])->orderBy(['id' => SORT_ASC])->all() as $record) {
-            try {
-                $this->check($record);
-            } catch (\Throwable $e) {
-                Craft::warning('Supertext review ' . $record->translationId . ' not checked: ' . $e->getMessage(), __METHOD__);
-            }
-            if ($record->status === self::STATUS_IN_PROGRESS && $record->dateWritten === null) {
-                $open++;
-            }
-        }
-
-        return $open;
-    }
 
     /**
      * Writes the reviewed file into the target site, through the import of *Import translation*
@@ -511,26 +485,6 @@ class Reviews extends Component
             'imported' => $record->imported !== null ? (int) $record->imported : null,
             'checked' => $record->dateChecked,
         ];
-    }
-
-    /**
-     * Queues a check of the open reviews in $delay seconds, unless one is already queued.
-     */
-    public static function scheduleCheck(int $delay = self::CHECK_INTERVAL): void
-    {
-        $cache = Craft::$app->getCache();
-        if ($cache->get(self::CHECK_SCHEDULED)) {
-            return;
-        }
-        // Expires on its own, so a job lost from the queue doesn't stop the checks for good.
-        $cache->set(self::CHECK_SCHEDULED, true, $delay + 600);
-        Queue::push(new CheckReviewsJob(), null, $delay);
-    }
-
-    /** The queued check has started: the next one may be queued. */
-    public static function checkStarted(): void
-    {
-        Craft::$app->getCache()->delete(self::CHECK_SCHEDULED);
     }
 
     private function requireReviewPermission(User $user): void
