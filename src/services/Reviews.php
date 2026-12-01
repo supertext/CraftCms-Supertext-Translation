@@ -110,6 +110,8 @@ class Reviews extends Component
                 throw new SupertextException(Craft::t('supertext-translation', 'Nothing to translate.'));
             }
             $quote = $client->quoteReview($file['content'], $file['filename'], $sourceCode, $targetCode, $politeness, $briefing);
+            // One entry: the workspace's billing currency (lower-case code).
+            $prices = $quote->prices;
             $targets[] = [
                 'siteId' => $siteId,
                 'site' => $site->getName(),
@@ -117,8 +119,8 @@ class Reviews extends Component
                 'politeness' => $politeness,
                 'document' => $file['content'],
                 'filename' => $file['filename'],
-                'currency' => strtoupper((string) array_key_first($quote->prices)),
-                'price' => (float) (reset($quote->prices) ?: 0.0),
+                'currency' => strtoupper((string) array_key_first($prices)),
+                'price' => (float) (reset($prices) ?: 0.0),
                 'wordCount' => $quote->wordCount,
                 'seconds' => $quote->estimatedDurationSeconds,
                 'serviceLabel' => $quote->serviceLabel,
