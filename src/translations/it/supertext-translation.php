@@ -267,7 +267,7 @@ return [
     'In review' => 'In revisione',
     'Reviewed translations' => 'Traduzioni revisionate',
     'Professional translations' => 'Traduzioni professionali',
-    'AI translations checked by Supertext’s linguists. The plugin asks Supertext every 10 minutes (Craft’s queue) and writes a delivered review into the site.' => 'Traduzioni IA controllate dai linguisti di Supertext. Il plugin interroga Supertext ogni 10 minuti (coda di Craft) e scrive nel sito una revisione consegnata.',
+    'AI translations checked by Supertext’s linguists. On a public website, Supertext reports a finished review and it is written into the site by itself; otherwise click Update status once it is due.' => 'Traduzioni IA controllate dai linguisti di Supertext. Su un sito pubblico, Supertext segnala una revisione terminata e viene scritta automaticamente nel sito; altrimenti clicchi su «Aggiorna stato» quando è prevista.',
     'Service' => 'Servizio',
     'Optimisation' => 'Ottimizzazione',
     'Verification' => 'Verifica',

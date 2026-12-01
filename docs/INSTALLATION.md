@@ -155,8 +155,8 @@ With **Classic API** off (the platform API, see [API key](#api-key)), editors ca
 
 - Editors need the permission **Order professional translations (paid)** (see [Permissions](#permissions)), like for professional translations.
 - The section appears only while *Classic API* is off and a key is set. *Order professional translation* is hidden then (it needs the Classic API); professional translations already ordered still come back and stay on the *History* tab. Turning *Classic API* on again hides it; reviews already ordered are still listed on the *History* tab, and are written once it is off again (or with *Update status*, which then says the platform API is needed).
-- **Craft's queue must run.** After an order, the plugin checks open reviews every 10 minutes with a queue job (*Checking reviewed translations at Supertext*) and writes a delivered review into the site. Craft runs the queue on control panel requests; on a site nobody opens for hours, or with `runQueueAutomatically` off, run a queue worker or cron job (see [Background translation](#background-translation)). Supertext needn't reach your site for this.
-- **Faster with a webhook:** if the site is on a public https address, the first order registers a webhook at Supertext (`…/actions/supertext-translation/reviews/webhook`), and a delivered review is written within seconds (still through the queue). It needs nothing from you; on local or intranet sites there's no webhook and the 10-minute check does it. Supertext lists the webhook in your workspace's webhooks; if you delete it there, the next order registers a new one.
+- **Getting the review back:** if the site is on a public https address, the first order registers a webhook at Supertext (`…/actions/supertext-translation/reviews/webhook`): when the linguist is done, Supertext calls it and the review is written into the site within seconds (through Craft's queue, so the queue must run: see [Background translation](#background-translation)). It needs nothing from you. Supertext lists the webhook in your workspace's webhooks; if you delete it there, the next order registers a new one.
+- **Without the webhook** (local or intranet sites, or a call that didn't arrive), open the *History* tab and click **Update status** on the review: the plugin asks Supertext and writes a delivered review into the site. The plugin doesn't check open reviews by itself.
 - One open review per entry and site. A delivered review replaces the site's texts (a new revision; with *Save translations as drafts* on, a draft), once.
 - *Translation review* (the review service, Classic API only) is something else: there, your reviewers correct translations on your website.
 
@@ -230,7 +230,7 @@ The plugin's box, settings, permission and messages are available in English, Ge
 
 ## Background translation
 
-The index action *Translate with Supertext* (entries, categories, assets) translates in Craft's queue, and reviewed translations are checked there every 10 minutes. Craft runs the queue automatically on control panel requests; on busy or headless setups run a queue worker (`php craft queue/listen`) or a cron job (`php craft queue/run`).
+The index action *Translate with Supertext* (entries, categories, assets) translates in Craft's queue, and Supertext's webhook writes delivered reviewed translations through it. Craft runs the queue automatically on control panel requests; on busy or headless setups run a queue worker (`php craft queue/listen`) or a cron job (`php craft queue/run`).
 
 ## Troubleshooting
 
