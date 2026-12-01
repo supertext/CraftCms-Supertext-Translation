@@ -71,6 +71,7 @@ class SetupController extends Controller
         // Added after the first demos: created where they are missing; the editors get access to each.
         $pages = $this->pagesSection($sites);
         $this->samplePage($pages);
+        $this->pageUrls($pages);
         $topics = $this->topics($sites);
         $footer = $this->footer();
         $images = $this->images();
@@ -306,12 +307,34 @@ class SetupController extends Controller
         $section->setSiteSettings(array_map(fn(Site $site) => new Section_SiteSettings([
             'siteId' => $site->id,
             'enabledByDefault' => true,
-            'hasUrls' => false,
+            'hasUrls' => true,
+            'uriFormat' => 'pages/{slug}',
+            'template' => 'pages/_entry',
         ]), $sites));
         $this->save($entries->saveSection($section), $section, 'section pages');
         $this->log('Section Pages added.');
 
         return $section;
+    }
+
+    /**
+     * Pages have addresses (`pages/{slug}`, template `pages/_entry`), so Preview and View work and
+     * translated slugs show. Demos set up before had none: their site settings are updated once.
+     */
+    private function pageUrls(Section $section): void
+    {
+        $settings = $section->getSiteSettings();
+        if ($settings === [] || array_filter($settings, fn(Section_SiteSettings $s) => !$s->hasUrls) === []) {
+            return;
+        }
+        foreach ($settings as $siteSettings) {
+            $siteSettings->hasUrls = true;
+            $siteSettings->uriFormat = 'pages/{slug}';
+            $siteSettings->template = 'pages/_entry';
+        }
+        $section->setSiteSettings($settings);
+        $this->save(Craft::$app->getEntries()->saveSection($section), $section, 'section pages (addresses)');
+        $this->log('Section Pages: addresses pages/{slug} added.');
     }
 
     /** "About us": text around a nested Callout entry, a table and a link. */

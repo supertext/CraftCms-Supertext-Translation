@@ -1,0 +1,20 @@
+{% extends '_layout' %}
+{% block title %}{{ entry.title }} – Supertext Craft Demo{% endblock %}
+{% block content %}
+    <article>
+        <h1>{{ entry.title }}</h1>
+        {# CKEditor renders nested entries with _partials/entry/<entry type handle>.twig #}
+        {{ entry.content }}
+        {% set facts = entry.facts ?? [] %}
+        {% if facts|length %}
+            <table class="facts">
+                {% for row in facts %}
+                    <tr><th>{{ row.fact }}</th><td>{{ row.number }}</td><td>{{ row.note }}</td></tr>
+                {% endfor %}
+            </table>
+        {% endif %}
+        {% if entry.cta and entry.cta.url %}
+            <p><a class="cta" href="{{ entry.cta.url }}" title="{{ entry.cta.title ?? '' }}">{{ entry.cta.label ?: entry.cta.url }}</a></p>
+        {% endif %}
+    </article>
+{% endblock %}

@@ -1,6 +1,6 @@
 {% extends '_layout' %}
 {% block content %}
-    {% for entry in craft.entries.section('articles').all() %}
+    {% for entry in craft.entries.section(['articles', 'news']).all() %}
         <article>
             <h1><a href="{{ entry.url }}">{{ entry.title }}</a></h1>
             <p class="summary">{{ entry.summary }}</p>
@@ -8,4 +8,10 @@
     {% else %}
         <p>No articles yet.</p>
     {% endfor %}
+    {% set pages = craft.entries.section('pages').all() %}
+    {% if pages|length %}
+        <ul class="pages">
+            {% for page in pages %}<li><a href="{{ page.url }}">{{ page.title }}</a></li>{% endfor %}
+        </ul>
+    {% endif %}
 {% endblock %}
