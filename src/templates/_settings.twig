@@ -8,11 +8,10 @@
     id: 'classicApi',
     name: 'classicApi',
     on: settings.classicApi,
-    toggle: 'supertext-classic-api',
-    reverseToggle: 'supertext-platform-api',
 }) }}
 
-<div id="supertext-classic-api"{% if not settings.classicApi %} class="hidden"{% endif %}>
+{# Shown or greyed out by the Classic API switch (script at the bottom); the server renders the saved state. #}
+<div class="supertext-classic-only{% if not settings.classicApi %} hidden{% endif %}">
 
 {{ forms.autosuggestField({
     label: 'API key'|t('supertext-translation'),
@@ -26,17 +25,6 @@
     suggestEnvVars: true,
 }) }}
 
-{{ forms.selectField({
-    label: 'Supertext API'|t('supertext-translation'),
-    id: 'environment',
-    name: 'environment',
-    value: settings.environment,
-    options: [
-        { value: 'live', label: 'Live (api.supertext.com)'|t('supertext-translation') },
-        { value: 'staging', label: 'Staging'|t('supertext-translation') },
-        { value: 'testing', label: 'Testing'|t('supertext-translation') },
-    ],
-}) }}
 
 {{ forms.autosuggestField({
     label: 'Custom API address'|t('supertext-translation'),
@@ -50,7 +38,7 @@
 
 </div>
 
-<div id="supertext-platform-api"{% if settings.classicApi %} class="hidden"{% endif %}>
+<div class="supertext-platform-only{% if settings.classicApi %} hidden{% endif %}">
 
 {{ forms.autosuggestField({
     label: 'Platform API key'|t('supertext-translation'),
@@ -63,6 +51,21 @@
 
 </div>
 
+{{ forms.selectField({
+    label: 'Supertext API'|t('supertext-translation'),
+    instructions: 'For the Classic API and the platform API alike. Only change it when Supertext asks you to.'|t('supertext-translation'),
+    id: 'environment',
+    name: 'environment',
+    value: settings.environment,
+    options: [
+        { value: 'live', label: 'Live'|t('supertext-translation') },
+        { value: 'staging', label: 'Staging'|t('supertext-translation') },
+        { value: 'testing', label: 'Testing'|t('supertext-translation') },
+    ],
+}) }}
+
+<div class="supertext-classic-feature{% if not settings.classicApi %} supertext-off{% endif %}">
+<p class="light supertext-off-note">{{ 'Translation review works with the Classic API only.'|t('supertext-translation') }}</p>
 {{ forms.autosuggestField({
     label: 'Review service address'|t('supertext-translation'),
     instructions: 'Address of Supertext\'s review service, used for sites with Translation review on (see Languages below). Leave it empty to turn Translation review off for every site. Only change it when Supertext gives you another address.'|t('supertext-translation'),
@@ -73,6 +76,7 @@
     placeholder: reviewDefault,
     warning: reviewForced ? 'SUPERTEXT_REVIEW_URL is set on this server and is used instead of this setting.'|t('supertext-translation') : null,
 }) }}
+</div>
 
 <div class="field" data-supertext-test>
     <div class="heading"><label>{{ 'API key check'|t('supertext-translation') }}</label></div>
@@ -95,7 +99,7 @@
 
 <h2>{{ 'Languages'|t('supertext-translation') }}</h2>
 <p>{{ 'Choose the Supertext language of each site: Supertext translates into it, and from it when the site is the source. The list preselects the site\'s language where Supertext offers it, else its usual variant (e.g. “de” → German (Germany) de-DE, “en” → English (United States) en-US); save to keep the choice. A site marked “— choose —” has no obvious Supertext language and isn\'t translated until you choose one.'|t('supertext-translation') }}</p>
-<p>{{ 'Translation review: translations into a site with it on go through Supertext\'s review service, so reviewers can check and correct them on the website with the Supertext Localization Review extension. Their corrections are used the next time the entry is translated.'|t('supertext-translation') }}</p>
+<p class="supertext-classic-feature{% if not settings.classicApi %} supertext-off{% endif %}">{{ 'Translation review: translations into a site with it on go through Supertext\'s review service, so reviewers can check and correct them on the website with the Supertext Localization Review extension. Their corrections are used the next time the entry is translated.'|t('supertext-translation') }}</p>
 {% if not reviewAvailable %}
     <p class="warning">{{ 'The review service address is empty: Translation review is off for every site.'|t('supertext-translation') }}</p>
 {% endif %}
@@ -109,7 +113,7 @@
             <th>{{ 'Language'|t('app') }}</th>
             <th>{{ 'Supertext language'|t('supertext-translation') }}</th>
             <th>{{ 'Form of address'|t('supertext-translation') }}</th>
-            <th>{{ 'Translation review'|t('supertext-translation') }}</th>
+            <th class="supertext-classic-feature{% if not settings.classicApi %} supertext-off{% endif %}">{{ 'Translation review'|t('supertext-translation') }}</th>
         </tr>
     </thead>
     <tbody>
@@ -160,7 +164,7 @@
                     </div>
                     <p class="light" data-supertext-no-politeness{% if showPoliteness or info.target is null %} hidden{% endif %}>{{ 'Not offered for this language.'|t('supertext-translation') }}</p>
                 </td>
-                <td>
+                <td class="supertext-classic-feature{% if not settings.classicApi %} supertext-off{% endif %}">
                     {{ forms.lightswitch({
                         name: 'languages[' ~ site.handle ~ '][review]',
                         on: info.review,
@@ -220,6 +224,7 @@
 
 <p class="light">{{ 'Images in CKEditor text: overwriting a translation keeps a site’s own images (such as localized screenshots) as long as the source’s image in that place doesn’t change. The Images tab lists them.'|t('supertext-translation') }}</p>
 
+<div class="supertext-classic-only{% if not settings.classicApi %} hidden{% endif %}">
 <hr>
 
 <h2>{{ 'Professional translation'|t('supertext-translation') }}</h2>
@@ -270,6 +275,8 @@
 </div>
 <p class="light">{{ 'Supertext sends finished translations to:'|t('supertext-translation') }} <code>{{ orderCallbackUrl }}</code> {{ '(must be reachable from the internet; otherwise use Update status on the History tab)'|t('supertext-translation') }}</p>
 
+</div>
+
 <hr>
 
 {{ forms.lightswitchField({
@@ -294,8 +301,24 @@
     <p data-supertext-config-result aria-live="polite" hidden></p>
 </div>
 
+{% css %}
+.supertext-off { opacity: .45; pointer-events: none; }
+.supertext-classic-feature:not(.supertext-off) .supertext-off-note { display: none; }
+{% endcss %}
+
 {% js %}
 (function () {
+    // Classic API switch: the classic or the platform key fields, Professional translation only with the
+    // Classic API, Translation review greyed out without it.
+    const classicSwitch = $('#{{ 'classicApi'|namespaceInputId }}');
+    const applyMode = () => {
+        const classic = classicSwitch.hasClass('on');
+        document.querySelectorAll('.supertext-classic-only').forEach((el) => el.classList.toggle('hidden', !classic));
+        document.querySelectorAll('.supertext-platform-only').forEach((el) => el.classList.toggle('hidden', classic));
+        document.querySelectorAll('.supertext-classic-feature').forEach((el) => el.classList.toggle('supertext-off', !classic));
+    };
+    classicSwitch.on('change', applyMode);
+
     // Form of address only where the chosen Supertext language offers it.
     document.querySelectorAll('[data-supertext-site]').forEach((row) => {
         const code = row.querySelector('[data-supertext-code]');

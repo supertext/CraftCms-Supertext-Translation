@@ -43,6 +43,8 @@ final class SupertextClient
     public const LIVE_V2 = ProtocolV2::LIVE_BASE_URL;
     public const STAGING = 'https://api.staging.supertext.com/v1/';
     public const TESTING = 'https://api.testing.supertext.com/v1/';
+    public const STAGING_V2 = 'https://api-platform.staging.supertext.com/v1/';
+    public const TESTING_V2 = 'https://api-platform.testing.supertext.com/v1/';
 
     /**
      * Supertext's review service (translation proxy of Supertext Localization Review). It speaks the
@@ -188,6 +190,16 @@ final class SupertextClient
     public function isClassic(): bool
     {
         return $this->classic;
+    }
+
+    /** The platform API's base URL for an environment (live, staging, testing). */
+    public static function baseUrlV2For(string $environment): string
+    {
+        return match ($environment) {
+            'staging' => self::STAGING_V2,
+            'testing' => self::TESTING_V2,
+            default   => self::LIVE_V2,
+        };
     }
 
     public static function baseUrlFor(string $environment, string $customEndpoint = ''): string

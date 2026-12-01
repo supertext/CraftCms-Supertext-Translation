@@ -12,6 +12,7 @@
 
 ### Changed
 
+- Settings: **Supertext API** (*Live*, *Staging*, *Testing*) now applies to the platform API too (`api-platform.supertext.com`, `api-platform.staging.supertext.com`, `api-platform.testing.supertext.com`). The *Professional translation* section is shown only while *Classic API* is on; *Review service address* and the *Translation review* column are greyed out while it is off. The page follows the switch at once, before saving.
 - Settings: **Classic API** is now the first setting, and only the key of the API in use is shown (*API key*, *Supertext API* and *Custom API address* for the Classic API; *Platform API key* for the platform API).
 - **Reviewed translation:** the price is shown as soon as *Order reviewed translation* is opened (all sites ticked) and follows every change of the sites or the briefing; no *Get price* click.
 - **Images tab:** *Utilities → Supertext images* is now the **Images** tab of the plugin's settings page (`admin/supertext/images`), for users with *Translate content with Supertext* (it needed the utility's permission before).

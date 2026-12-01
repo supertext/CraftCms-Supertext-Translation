@@ -46,7 +46,6 @@ return [
     'Translation review: translations into a site with it on go through Supertext\'s review service, so reviewers can check and correct them on the website with the Supertext Localization Review extension. Their corrections are used the next time the entry is translated.' => 'Übersetzungsprüfung: Übersetzungen in eine Website, bei der sie eingeschaltet ist, laufen über den Prüfdienst von Supertext, damit Prüferinnen und Prüfer sie mit der Erweiterung Supertext Localization Review direkt auf der Website kontrollieren und korrigieren können. Ihre Korrekturen werden beim nächsten Übersetzen des Eintrags übernommen.',
     'The review service address is empty: Translation review is off for every site.' => 'Die Adresse des Prüfdienstes ist leer: Die Übersetzungsprüfung ist für alle Websites ausgeschaltet.',
     'Default' => 'Standard',
-    'Live (api.supertext.com)' => 'Live (api.supertext.com)',
     'Staging' => 'Staging',
     'Testing' => 'Test',
     'No Supertext account yet? <a href="{signupUrl}" target="_blank" rel="noopener">Create one at supertext.com</a>. Generate your API key at <a href="{apiKeyUrl}" target="_blank" rel="noopener">supertext.com → Integrations → API</a> (requires the Admin role). Use an environment variable such as `$SUPERTEXT_API_KEY` so the key stays out of the project config. With or without the `Supertext-Auth-Key` prefix.' => 'Noch kein Supertext-Konto? <a href="{signupUrl}" target="_blank" rel="noopener">Erstellen Sie eines auf supertext.com</a>. Ihren API-Schlüssel erstellen Sie unter <a href="{apiKeyUrl}" target="_blank" rel="noopener">supertext.com → Integrations → API</a> (dafür brauchen Sie die Admin-Rolle). Verwenden Sie eine Umgebungsvariable wie `$SUPERTEXT_API_KEY`, damit der Schlüssel nicht in der Projektkonfiguration landet. Mit oder ohne Präfix `Supertext-Auth-Key`.',
@@ -280,4 +279,7 @@ return [
     'Checking reviewed translations at Supertext' => 'Geprüfte Übersetzungen bei Supertext abfragen',
     'Reviewed translations use Supertext’s platform API: turn off Classic API in the plugin settings and enter a workspace key.' => 'Geprüfte Übersetzungen laufen über die Plattform-API von Supertext: Deaktivieren Sie „Klassische API“ in den Plugin-Einstellungen und geben Sie einen Workspace-Schlüssel ein.',
     'Professional translations can be ordered only with the Classic API. With the platform API, order a reviewed translation instead.' => 'Professionelle Übersetzungen können nur mit der klassischen API bestellt werden. Bestellen Sie mit der Plattform-API stattdessen eine geprüfte Übersetzung.',
+    'Live' => 'Live',
+    'For the Classic API and the platform API alike. Only change it when Supertext asks you to.' => 'Für die klassische API und die Plattform-API gleichermassen. Ändern Sie es nur, wenn Supertext Sie darum bittet.',
+    'Translation review works with the Classic API only.' => 'Die Übersetzungsprüfung funktioniert nur mit der klassischen API.',
 ];
