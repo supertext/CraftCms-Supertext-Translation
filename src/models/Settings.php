@@ -146,6 +146,15 @@ class Settings extends Model
         return \is_string($value) && !str_starts_with($value, '$') ? trim($value) : '';
     }
 
+    /**
+     * The Supertext box offers *Order professional translation*: order credentials set and *Classic API* on.
+     * With the platform API the box offers the reviewed translation instead.
+     */
+    public function professionalOrdersOffered(): bool
+    {
+        return $this->classicApi && $this->ordersConfigured();
+    }
+
     /** Professional translations are set up: account email and Order API Key. */
     public function ordersConfigured(): bool
     {

@@ -8,7 +8,7 @@ The Supertext box and its messages appear in your control panel language (Englis
 
 ## Translate an entry
 
-The Supertext box shows only what an administrator has set up: **Translate** (Supertext AI) when there is an API key, **Order professional translation** when the order credentials are set (and you may order), and **Export for translation** / **Import translation** only when neither is set up.
+The Supertext box shows only what an administrator has set up: **Translate** (Supertext AI) when there is an API key, **Order professional translation** when the order credentials are set and the Classic API is in use (and you may order), **Order reviewed translation** instead with Supertext's platform API, and **Export for translation** / **Import translation** only when neither is set up.
 
 1. Open the entry in the language you translate **from**, e.g. *English* (site menu at the top left).
 2. **Save** your changes first. Supertext translates the saved version.

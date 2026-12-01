@@ -279,4 +279,5 @@ return [
     'Supertext could not complete the review.' => 'Supertext konnte die Prüfung nicht abschließen.',
     'Checking reviewed translations at Supertext' => 'Geprüfte Übersetzungen bei Supertext abfragen',
     'Reviewed translations use Supertext’s platform API: turn off Classic API in the plugin settings and enter a workspace key.' => 'Geprüfte Übersetzungen laufen über die Plattform-API von Supertext: Deaktivieren Sie „Klassische API“ in den Plugin-Einstellungen und geben Sie einen Workspace-Schlüssel ein.',
+    'Professional translations can be ordered only with the Classic API. With the platform API, order a reviewed translation instead.' => 'Professionelle Übersetzungen können nur mit der klassischen API bestellt werden. Bestellen Sie mit der Plattform-API stattdessen eine geprüfte Übersetzung.',
 ];
