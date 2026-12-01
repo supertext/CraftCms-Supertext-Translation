@@ -141,12 +141,14 @@ class LinkIndex extends Component
         return ['rows' => $rows, 'total' => $total];
     }
 
-    /** @param array<LinkRecord> $rows @return int translations queued */
+    /** @param array<mixed> $rows LinkRecords @return int translations queued */
     private function queue(array $rows): int
     {
         $pairs = [];
         foreach ($rows as $row) {
-            /** @var LinkRecord $row */
+            if (!$row instanceof LinkRecord) {
+                continue;
+            }
             $pairs[$row->elementId . ':' . $row->siteId] = [(int) $row->elementId, (int) $row->sourceSiteId, (int) $row->siteId];
         }
         foreach ($pairs as [$elementId, $sourceSiteId, $siteId]) {
