@@ -179,6 +179,7 @@
 {{ forms.lightswitchField({
     label: 'Point links to the translated pages'|t('supertext-translation'),
     instructions: 'Links to this website’s own entries and categories (in CKEditor text, Link fields, and as addresses of the site’s pages) point to the same page in the target site.'|t('supertext-translation'),
+    tip: 'A link to a page that isn’t in the target site yet waits and is pointed to it as soon as it is. The Links tab lists them all.'|t('supertext-translation'),
     id: 'translateLinks',
     name: 'translateLinks',
     on: settings.translateLinks,

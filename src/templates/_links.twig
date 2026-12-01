@@ -1,0 +1,96 @@
+{# Links tab of the plugin's settings page (LinksController::actionIndex): links in translations to the site's own pages. #}
+{% extends '_layouts/cp' %}
+{% set title = pluginName %}
+{% set docTitle = 'Links'|t('supertext-translation') ~ ' - ' ~ pluginName %}
+{% set selectedTab = 'links' %}
+{% set crumbs = currentUser.admin ? [
+    { label: 'Settings'|t('app'), url: url('settings') },
+    { label: 'Plugins'|t('app'), url: url('settings/plugins') },
+] : [] %}
+
+{% set labels = {
+    all: 'All'|t('supertext-translation'),
+    waiting: 'Waiting'|t('supertext-translation'),
+    translated: 'Translated'|t('supertext-translation'),
+    kept: 'Kept on the source site'|t('supertext-translation'),
+} %}
+
+{% block content %}
+<p>{{ 'Links in translations to this website’s own entries and categories. A link points to the same page in the translation’s site. If that page isn’t in the site yet, the link stays on the source site’s page and waits: as soon as the page is saved in that site, the link is pointed to it.'|t('supertext-translation') }}</p>
+
+{% if not enabled %}
+    <p class="warning">{{ 'Point links to the translated pages is off in the settings: links in new translations stay as in the source and are not listed.'|t('supertext-translation') }}</p>
+{% endif %}
+
+<div class="btngroup" style="margin-bottom: 14px">
+    {% for key, label in labels %}
+        <a class="btn{{ (status ?? 'all') == key ? ' active' }}" href="{{ url('supertext-translation/links', key == 'all' ? {} : { status: key }) }}"{% if (status ?? 'all') == key %} aria-current="page"{% endif %}>{{ label }} ({{ counts[key] ?? 0 }})</a>
+    {% endfor %}
+</div>
+
+{% if rows is empty %}
+    <p class="light">{{ 'No links here yet. They are listed when content with links to this website’s pages is translated.'|t('supertext-translation') }}</p>
+{% else %}
+    <table class="data fullwidth">
+        <thead>
+            <tr>
+                <th>{{ 'Translation'|t('supertext-translation') }}</th>
+                <th>{{ 'Links to'|t('supertext-translation') }}</th>
+                <th>{{ 'Points to'|t('supertext-translation') }}</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+                <tr>
+                    <td>
+                        {% if row.content %}<a href="{{ row.content.url }}">{{ row.content.title }}</a>{% else %}–{% endif %}
+                        <div class="light smalltext">{{ row.site }}{% if row.content %} · {{ row.content.kind }}{% endif %}</div>
+                    </td>
+                    <td>
+                        {% if row.link %}<a href="{{ row.link.url }}">{{ row.link.title }}</a><div class="light smalltext">{{ row.link.kind }}</div>{% else %}–{% endif %}
+                    </td>
+                    <td>
+                        {% if row.status == 'translated' %}
+                            <span class="status-label green"><span class="status green"></span><span class="status-label-text">{{ 'The page in this site'|t('supertext-translation') }}</span></span>
+                        {% elseif row.status == 'waiting' %}
+                            <span class="status-label orange"><span class="status orange"></span><span class="status-label-text">{{ 'The source site’s page, waiting'|t('supertext-translation') }}</span></span>
+                        {% else %}
+                            <span class="status-label"><span class="status"></span><span class="status-label-text">{{ 'The source site’s page, kept'|t('supertext-translation') }}</span></span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if row.status in ['waiting', 'kept'] %}
+                            <form method="post" accept-charset="UTF-8">
+                                {{ actionInput('supertext-translation/links/keep') }}
+                                {{ csrfInput() }}
+                                {{ redirectInput('supertext-translation/links' ~ (status ? '?status=' ~ status : '')) }}
+                                {{ hiddenInput('id', row.id) }}
+                                {{ hiddenInput('kept', row.status == 'waiting' ? 1 : 0) }}
+                                <button type="submit" class="btn small">{{ row.status == 'waiting' ? 'Keep the source site’s page'|t('supertext-translation') : 'Wait for the page in this site'|t('supertext-translation') }}</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if pages > 1 %}
+        <p>
+            {% if page > 1 %}<a class="btn small" href="{{ url('supertext-translation/links', (status ? { status: status } : {})|merge({ page: page - 1 })) }}">←</a>{% endif %}
+            {{ '{page} of {pages}'|t('supertext-translation', { page: page, pages: pages }) }}
+            {% if page < pages %}<a class="btn small" href="{{ url('supertext-translation/links', (status ? { status: status } : {})|merge({ page: page + 1 })) }}">→</a>{% endif %}
+        </p>
+    {% endif %}
+{% endif %}
+
+<hr>
+<form method="post" accept-charset="UTF-8">
+    {{ actionInput('supertext-translation/links/update') }}
+    {{ csrfInput() }}
+    {{ redirectInput('supertext-translation/links' ~ (status ? '?status=' ~ status : '')) }}
+    <button type="submit" class="btn">{{ 'Update links now'|t('supertext-translation') }}</button>
+    <span class="light">{{ 'Waiting links are pointed to their pages by themselves. This checks them all again, for example after pages were added to a site in a way that skipped Craft’s save events (an import, a direct database change).'|t('supertext-translation') }}</span>
+</form>
+{% endblock %}

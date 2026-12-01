@@ -304,6 +304,27 @@ if (pageEntry) {
 		check(`images ${local.handle}: recorded as the site's own image`, JSON.parse(record?.images ?? '[]')[0]?.status === 'own', record?.images);
 		check(`images ${local.handle}: no image to check`, !(await box.locator('.st-results').textContent()).includes('to check'));
 	}
+
+	// The Links tab: the page's link to the article is recorded as pointing to the article in each site.
+	const linkRows = await q('SELECT "siteId", status FROM supertext_links WHERE "elementId" = $1 AND "linkId" = $2', [pageEntry.id, article.id]);
+	check('links tab: the page\'s link to the article is recorded in every site as translated', targets.every((site) => linkRows.some((r) => r.siteId === site.id && r.status === 'translated')), JSON.stringify(linkRows));
+	// A waiting link (as if the article hadn't been in the site at translation time) is pointed by *Update links now*.
+	await q('UPDATE elements_sites SET content = replace(content::text, $3, $4)::jsonb WHERE "elementId" = $1 AND "siteId" = $2', [pageEntry.id, local.id, `{entry:${article.id}@${local.id}:url`, `{entry:${article.id}@${sourceSite.id}:url`]);
+	await q('UPDATE supertext_links SET status = $3 WHERE "elementId" = $1 AND "siteId" = $2', [pageEntry.id, local.id, 'waiting']);
+	await page.goto(`${B}/admin/supertext-translation/links?status=waiting`);
+	check('links tab: lists the waiting link', (await page.locator('table.data tbody tr').count()) >= 1);
+	await page.locator('form:has(input[value="supertext-translation/links/update"]) button').click();
+	await page.waitForLoadState();
+	let relinked = '';
+	for (let i = 0; i < 40; i++) {
+		relinked = await pageContent(local.id);
+		if (!relinked.includes(`@${sourceSite.id}:url`)) break;
+		await page.goto(`${B}/admin/dashboard`); // runs the queue in the demo (runQueueAutomatically)
+		await new Promise((r) => setTimeout(r, 1500));
+	}
+	check(`links ${local.handle}: Update links now points the waiting link to the article in ${local.handle}`, count(relinked, `{entry:${article.id}@${local.id}:url`) === 2 && !relinked.includes(`@${sourceSite.id}:url`), relinked.match(/\{entry:[^}]*\}/g)?.join(' '));
+	const [relinkRow] = await q('SELECT status FROM supertext_links WHERE "elementId" = $1 AND "siteId" = $2 AND "linkId" = $3', [pageEntry.id, local.id, article.id]);
+	check('links tab: the link is recorded as translated again', relinkRow?.status === 'translated', relinkRow?.status);
 }
 
 // --- Save translations as drafts (admin turns it on; the editor translates; nothing live changes) ---
@@ -369,7 +390,7 @@ if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
 		await admin.waitForURL(/supertext-translation\/history/);
 		const historyText = await admin.locator('#content').textContent();
 		check('orders: the History tab lists the order as written into the site', historyText.includes('Written into the site'), historyText.slice(0, 300));
-		check('orders: the settings page has the Settings and History tabs', (await admin.locator('#tabs [role="tab"]').count()) === 2);
+		check('orders: the settings page has the tabs Settings, Links and History', (await admin.locator('#tabs [role="tab"]').count()) === 3);
 		const forged = await fetch(`${B}/actions/supertext-translation/orders/callback`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Id: 1, ReferenceData: 'craft-order:x', Status: 'Completed' }) });
 		check('orders: a callback without a valid signature is refused', forged.status === 403, String(forged.status));
 	} else {

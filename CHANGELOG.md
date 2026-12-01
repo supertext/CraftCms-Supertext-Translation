@@ -4,6 +4,7 @@
 
 ### Added
 
+- **Links tab and waiting links:** a link in a translation to a page that isn't in the target site yet waits and is pointed to that page as soon as it is saved in the site (in the background, also in saved drafts). The plugin's settings page gets a *Links* tab that lists every link of translations to the site's own pages and where it points, with *Keep the source site's page* and *Update links now* (permission *Translate content with Supertext*). Needs a database update (new table `supertext_links`).
 - **Professional translation:** *Order professional translation* in the Supertext box gets a price from Supertext for the chosen sites and translation type (BASIC, PREMIUM, CREATIVE), shows the delivery options with price and date, and orders with a second click. When Supertext's translators are done, Supertext sends the translation back and it is written into the site like an AI translation (revision, Matrix, links, drafts). New settings *Account email* (`$SUPERTEXT_ACCOUNT_EMAIL`), *Order API Key* (`$SUPERTEXT_ORDER_API_KEY`) and *ServiceId*, with *Test connection* (Supertext's account check); new permission *Order professional translations (paid)*; the plugin's settings page gets a *History* tab that lists the orders (also for editors who may order, linked from the box as *Order history*) and fetches a finished translation with *Update status* where Supertext can't reach the site. Needs a database update (new table `supertext_orders`).
 
 ### Changed

@@ -620,13 +620,17 @@ class Translator extends Component
                 break;
             }
         }
-        $sourceSiteId = (int) ($root ?? ($units[0]['element'] ?? null))?->siteId;
+        $rootElement = $root ?? ($units[0]['element'] ?? null);
+        $sourceSiteId = (int) $rootElement?->siteId;
+        $rootId = $rootElement !== null ? (int) $rootElement->getCanonicalId() : 0;
+        // Links the editor kept on the source site's page stay there (Links tab).
+        $kept = $settings->translateLinks && $rootId > 0 ? Plugin::getInstance()->getLinks()->keptKeys($rootId, $siteId) : [];
         if ($settings->saveAsDrafts && $root instanceof Entry) {
             $this->startDraft($root, $siteId, $sourceName, $user);
         }
         /** @var list<array{0: ElementInterface, 1: string, 2: list<array{slot: int, originalSrc: string, src: string, status: string, reason?: string}>}> $imageRecords */
         $imageRecords = [];
-        $localize = fn(string $text): string => $settings->translateLinks ? $this->localizeLinks($text, $sourceSiteId, $siteId) : $text;
+        $localize = fn(string $text): string => $settings->translateLinks ? $this->localizeLinks($text, $sourceSiteId, $siteId, null, $kept) : $text;
         // An HTML field's new value: links localized, the target's own images kept.
         $finishHtml = function (ElementInterface $element, string $handle, string $html) use ($localize, &$imageRecords): string {
             $html = $localize($html);
@@ -772,8 +776,18 @@ class Translator extends Component
             $toCheck += \count(array_filter($records, static fn(array $r) => $r['status'] === Images::CHECK));
         }
         $draftUrl = $this->draft?->getCpEditUrl();
+        $written = $this->draft;
         $this->draft = null;
         $this->draftNested = [];
+
+        // The Links tab: every link of the translation to the site's own pages, and which ones wait.
+        if ($rootId > 0) {
+            if ($settings->translateLinks) {
+                $this->relink($rootId, $sourceSiteId, $siteId, $written);
+            } else {
+                Plugin::getInstance()->getLinks()->clear($rootId, $siteId);
+            }
+        }
 
         return ['imagesToCheck' => $toCheck, 'draftUrl' => $draftUrl];
     }
@@ -832,8 +846,97 @@ class Translator extends Component
         $this->draft = Entry::find()->id($draft->id)->siteId($siteId)->drafts()->status(null)->one() ?? $draft;
     }
 
-    /** Links to the source site's entries and categories, pointed to the target site's (helpers\Links). */
-    private function localizeLinks(string $text, int $sourceSiteId, int $targetSiteId): string
+    /**
+     * Points a translation's links to the target site's pages where they are there now, and records
+     * all its links to the site's own pages (services\LinkIndex, the Links tab). Runs after every
+     * translation and from RelinkJob when a page a link waits for is saved in the site.
+     *
+     * Covers the element in the site, its saved drafts (a translation saved as a draft) and their
+     * nested entries; only translatable HTML and Link fields (a shared field would change the source
+     * site too). `$only`: just this element (right after a translation into a draft, so the live
+     * entry stays as it is).
+     */
+    public function relink(int $elementId, int $sourceSiteId, int $siteId, ?ElementInterface $only = null): void
+    {
+        $links = Plugin::getInstance()->getLinks();
+        if (!Plugin::getInstance()->getSettings()->translateLinks) {
+            return;
+        }
+        $canonical = $only ?? $this->elementInSite($elementId, $siteId);
+        if ($canonical === null) {
+            $links->clear($elementId, $siteId);
+
+            return;
+        }
+        $kept = $links->keptKeys($elementId, $siteId);
+        /** @var list<array{0: string, 1: int, 2: bool}> $seen */
+        $seen = [];
+        $observe = static function (string $type, int $id, bool $pointed) use (&$seen): void {
+            $seen[] = [$type, $id, $pointed];
+        };
+        $elements = [$canonical];
+        if ($only === null && $canonical instanceof Entry) {
+            array_push($elements, ...Entry::find()->draftOf($canonical)->siteId($siteId)->status(null)->all());
+        }
+        foreach ($elements as $element) {
+            $this->relinkElement($element, $sourceSiteId, $siteId, $kept, $observe, 0);
+        }
+        $links->record($elementId, $sourceSiteId, $siteId, $seen);
+    }
+
+    /** @param list<string> $kept */
+    private function relinkElement(ElementInterface $element, int $sourceSiteId, int $siteId, array $kept, callable $observe, int $depth): void
+    {
+        $changed = false;
+        foreach ($element->getFieldLayout()?->getCustomFields() ?? [] as $field) {
+            if (!$field->getIsTranslatable($element)) {
+                continue;
+            }
+            $kind = self::kindOf($field);
+            if ($kind === 'html') {
+                $html = FieldValues::html($element->getFieldValue($field->handle));
+                $new = $this->localizeLinks($html, $sourceSiteId, $siteId, $observe, $kept);
+                if ($new !== $html) {
+                    $element->setFieldValue($field->handle, $new);
+                    $changed = true;
+                }
+            } elseif ($kind === 'link') {
+                $link = $field->serializeValue($element->getFieldValue($field->handle), $element);
+                if (\is_array($link) && \is_string($link['value'] ?? null)) {
+                    $new = $this->localizeLinks($link['value'], $sourceSiteId, $siteId, $observe, $kept);
+                    if ($new !== $link['value']) {
+                        $link['value'] = $new;
+                        $element->setFieldValue($field->handle, $link);
+                        $changed = true;
+                    }
+                }
+            }
+        }
+        // Nested entries (Matrix, CKEditor) of the element in the same site.
+        if ($depth < 4 && $element->id) {
+            foreach (Entry::find()->ownerId((int) $element->id)->siteId($siteId)->status(null)->all() as $nested) {
+                $this->relinkElement($nested, $sourceSiteId, $siteId, $kept, $observe, $depth + 1);
+            }
+        }
+        if (!$changed) {
+            return;
+        }
+        if ($element instanceof Entry && $depth === 0 && !$element->getIsDraft()) {
+            $element->setRevisionNotes(Craft::t('supertext-translation', 'Links pointed to the translated pages by Supertext'));
+        }
+        if (!Craft::$app->getElements()->saveElement($element)) {
+            Craft::warning('Supertext: links of element ' . $element->id . ' not saved: ' . implode(' ', $element->getFirstErrors()), __METHOD__);
+        }
+    }
+
+    /**
+     * Links to the source site's entries and categories, pointed to the target site's (helpers\Links).
+     * `$seen` hears about every link to the site's own pages; `$kept` (keys such as `entry:12`) stay
+     * on the source site's page.
+     *
+     * @param list<string> $kept
+     */
+    private function localizeLinks(string $text, int $sourceSiteId, int $targetSiteId, ?callable $seen = null, array $kept = []): string
     {
         $base = Craft::$app->getSites()->getSiteById($sourceSiteId)?->getBaseUrl() ?? '';
         $basePath = '/' . ltrim((string) parse_url($base, PHP_URL_PATH), '/');
@@ -842,7 +945,10 @@ class Translator extends Component
             $text,
             $sourceSiteId,
             $targetSiteId,
-            static function (string $type, int $id, int $siteId): ?string {
+            static function (string $type, int $id, int $siteId) use ($kept): ?string {
+                if (\in_array($type . ':' . $id, $kept, true)) {
+                    return null;
+                }
                 $element = ($type === 'category' ? Category::find() : Entry::find())->id($id)->siteId($siteId)->status(null)->one();
 
                 return $element ? (string) ($element->getUrl() ?? '') : null;
@@ -864,6 +970,7 @@ class Translator extends Component
                     default => null,
                 };
             },
+            $seen,
         );
     }
 
@@ -1003,7 +1110,7 @@ class Translator extends Component
         return $user === null || Craft::$app->getElements()->canView($element, $user);
     }
 
-        public function elementInSite(int $id, int $siteId): ?ElementInterface
+    public function elementInSite(int $id, int $siteId): ?ElementInterface
     {
         $type = Craft::$app->getElements()->getElementTypeById($id);
         if ($type === null || !\in_array($type, self::ELEMENT_TYPES, true)) {

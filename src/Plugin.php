@@ -19,6 +19,7 @@ use craft\elements\Category;
 use craft\elements\Entry;
 use craft\elements\GlobalSet;
 use craft\events\DefineHtmlEvent;
+use craft\events\ModelEvent;
 use craft\events\RegisterElementActionsEvent;
 use craft\events\RegisterUserPermissionsEvent;
 use craft\events\RegisterComponentTypesEvent;
@@ -38,6 +39,7 @@ use supertext\crafttranslation\elements\actions\TranslateWithSupertext;
 use supertext\crafttranslation\helpers\Messages;
 use supertext\crafttranslation\models\Settings;
 use supertext\crafttranslation\pluginhealth\KeyCheck;
+use supertext\crafttranslation\services\LinkIndex;
 use supertext\crafttranslation\services\Orders;
 use supertext\crafttranslation\services\Reporting;
 use supertext\crafttranslation\services\Translator;
@@ -68,7 +70,7 @@ class Plugin extends BasePlugin
     /** Ordering professional translations costs money: a permission of its own. */
     public const PERMISSION_ORDER = 'supertext-translation:order';
 
-    public string $schemaVersion = '1.5.0';
+    public string $schemaVersion = '1.6.0';
     public bool $hasCpSettings = true;
 
     /** Admins see the settings read-only where admin changes are off (getSettingsResponse is overridden). */
@@ -77,7 +79,7 @@ class Plugin extends BasePlugin
     public static function config(): array
     {
         return [
-            'components' => ['translator' => Translator::class, 'reporting' => Reporting::class, 'orders' => Orders::class],
+            'components' => ['translator' => Translator::class, 'reporting' => Reporting::class, 'orders' => Orders::class, 'links' => LinkIndex::class],
         ];
     }
 
@@ -115,6 +117,15 @@ class Plugin extends BasePlugin
                 }
             });
 
+            // Links in translations that wait for this page in the site it was saved in (services\LinkIndex).
+            if ($type !== Asset::class) {
+                Event::on($type, Element::EVENT_AFTER_SAVE, function (ModelEvent $event) {
+                    /** @var ElementInterface $element */
+                    $element = $event->sender;
+                    $this->getLinks()->elementSaved($element);
+                });
+            }
+
             Event::on($type, Element::EVENT_DEFINE_SIDEBAR_HTML, function (DefineHtmlEvent $event) {
                 /** @var ElementInterface $element */
                 $element = $event->sender;
@@ -128,6 +139,7 @@ class Plugin extends BasePlugin
         // The settings page's History tab has its own address, so editors who may order can open it too.
         Event::on(UrlManager::class, UrlManager::EVENT_REGISTER_CP_URL_RULES, function (RegisterUrlRulesEvent $event) {
             $event->rules['supertext-translation/history'] = 'supertext-translation/orders/history';
+            $event->rules['supertext-translation/links'] = 'supertext-translation/links/index';
         });
 
         // Global sets have their own edit page without a sidebar: the box goes below the fields.
@@ -148,6 +160,12 @@ class Plugin extends BasePlugin
     {
         /** @var Orders */
         return $this->get('orders');
+    }
+
+    public function getLinks(): LinkIndex
+    {
+        /** @var LinkIndex */
+        return $this->get('links');
     }
 
     public function getReporting(): Reporting
@@ -191,8 +209,8 @@ class Plugin extends BasePlugin
     }
 
     /**
-     * Tabs of the settings page: *Settings* (Craft's plugin settings, admins only) and *History* (the
-     * professional translation orders). Craft hides the tabs when only one is left (editors).
+     * Tabs of the settings page: *Settings* (Craft's plugin settings, admins only), *Links* (links in
+     * translations, services\LinkIndex) and *History* (the professional translation orders). Craft hides the tabs when only one is left (editors).
      *
      * @return array<string, array{label: string, url: string}>
      */
@@ -202,7 +220,13 @@ class Plugin extends BasePlugin
         if (Craft::$app->getUser()->getIsAdmin()) {
             $tabs['settings'] = ['label' => Craft::t('app', 'Settings'), 'url' => UrlHelper::cpUrl('settings/plugins/' . $this->handle)];
         }
-        $tabs['history'] = ['label' => Craft::t('supertext-translation', 'History'), 'url' => UrlHelper::cpUrl('supertext-translation/history')];
+        $user = Craft::$app->getUser();
+        if ($user->checkPermission(self::PERMISSION)) {
+            $tabs['links'] = ['label' => Craft::t('supertext-translation', 'Links'), 'url' => UrlHelper::cpUrl('supertext-translation/links')];
+        }
+        if ($user->checkPermission(self::PERMISSION_ORDER)) {
+            $tabs['history'] = ['label' => Craft::t('supertext-translation', 'History'), 'url' => UrlHelper::cpUrl('supertext-translation/history')];
+        }
 
         return $tabs;
     }
