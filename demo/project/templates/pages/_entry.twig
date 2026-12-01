@@ -5,7 +5,7 @@
         <h1>{{ entry.title }}</h1>
         {# CKEditor renders nested entries with _partials/entry/<entry type handle>.twig #}
         {{ entry.content }}
-        {% set facts = entry.facts ?? [] %}
+        {% set facts = (entry.facts ?? [])|filter(row => row.fact or row.number or row.note) %}
         {% if facts|length %}
             <table class="facts">
                 {% for row in facts %}
