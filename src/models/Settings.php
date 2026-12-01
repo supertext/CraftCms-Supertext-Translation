@@ -181,13 +181,13 @@ class Settings extends Model
 
     /**
      * The platform API's base URL (API v2, *Classic API* off): `SUPERTEXT_API_V2_URL` on the server (stand-ins
-     * in tests), else the live platform API.
+     * in tests), else the platform API of the chosen environment (live, staging, testing).
      */
     public function getBaseUrlV2(): string
     {
         $value = App::env('SUPERTEXT_API_V2_URL');
 
-        return \is_string($value) && trim($value) !== '' ? trim($value) : SupertextClient::LIVE_V2;
+        return \is_string($value) && trim($value) !== '' ? trim($value) : SupertextClient::baseUrlV2For($this->environment);
     }
 
     /** The review service address ('' = review off everywhere), see SupertextClient::reviewUrlFor(). */

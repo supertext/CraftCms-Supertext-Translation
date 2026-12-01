@@ -238,6 +238,10 @@ final class SupertextClientTest extends TestCase
     {
         self::assertSame(SupertextClient::LIVE, SupertextClient::baseUrlFor('live'));
         self::assertSame(SupertextClient::STAGING, SupertextClient::baseUrlFor('staging'));
+        self::assertSame('https://api-platform.supertext.com/v1/', SupertextClient::baseUrlV2For('live'));
+        self::assertSame('https://api-platform.staging.supertext.com/v1/', SupertextClient::baseUrlV2For('staging'));
+        self::assertSame('https://api-platform.testing.supertext.com/v1/', SupertextClient::baseUrlV2For('testing'));
+        self::assertSame(SupertextClient::LIVE_V2, SupertextClient::baseUrlV2For('anything else'));
         self::assertSame('http://127.0.0.1:8765/v1/', SupertextClient::baseUrlFor('live', 'http://127.0.0.1:8765/v1/'));
     }
 
