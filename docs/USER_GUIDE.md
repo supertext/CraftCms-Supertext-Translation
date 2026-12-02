@@ -153,7 +153,14 @@ Texts that you change in the source after ordering are still written with the re
 
 ## Translate many entries at once
 
-In the list of entries (or categories, or assets), select items, open the **actions menu** (gear icon) and choose **Translate with Supertext**. Each selected item is translated from the site the list shows into all its other sites, in the background. Sites that already have their own text are skipped; to overwrite them, use the box on the item's page.
+In the list of entries (or categories, or assets), select items, open the **actions menu** (gear icon) and choose **Translate with Supertext**. A dialog opens:
+
+- **Into**: the sites to translate into, all ticked at first. An item is translated only into the ticked sites it exists in.
+- **Overwrite existing translations**: off, sites that already have their own text are skipped; on, they are translated again (with *Save translations as drafts* on, into a draft).
+
+Click **Translate**. Each item is translated from the site the list shows (switch the site at the top of the list to translate from another one), in the background, with Supertext AI. Tip: to translate a whole section, choose a larger page size at the bottom of the list (or *Show all*) and select all items with the checkbox in the header.
+
+The bulk action is AI translation only; a reviewed or professional translation is ordered per item, in its Supertext box.
 
 ![The entry index with an entry selected and the actions menu open](images/05-index-action.png)
 

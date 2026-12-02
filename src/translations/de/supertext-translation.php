@@ -10,7 +10,6 @@ return [
     'This content was not found.' => 'Dieser Inhalt wurde nicht gefunden.',
     'The translation could not be saved: {errors}' => 'Die Übersetzung konnte nicht gespeichert werden: {errors}',
     'Translate content with Supertext' => 'Inhalte mit Supertext übersetzen',
-    'Translate the selected items into all their other sites? Sites that already have their own text are skipped.' => 'Die ausgewählten Elemente in alle ihre anderen Websites übersetzen? Websites mit eigenem Text werden übersprungen.',
     'Translate with Supertext' => 'Mit Supertext übersetzen',
     'Translated with Supertext from {site}' => 'Mit Supertext aus {site} übersetzt',
     'Translating item {id} with Supertext' => 'Element {id} wird mit Supertext übersetzt',
@@ -283,4 +282,6 @@ return [
     'Briefing for the linguist' => 'Briefing für den Sprachprofi',
     'Off: the linguist checks the translation (Verification). On: they work to your briefing: tone, audience, purpose (Optimisation).' => 'Aus: Der Sprachprofi prüft die Übersetzung (Prüfung). Ein: Er arbeitet nach Ihrem Briefing: Tonalität, Zielgruppe, Zweck (Optimierung).',
     'Write a briefing for the linguist: Optimisation needs one.' => 'Schreiben Sie ein Briefing für den Sprachprofi: Die Optimierung braucht eines.',
+    'Off: sites that already have their own text are skipped.' => 'Aus: Websites, die schon eigenen Text haben, werden übersprungen.',
+    '{count, plural, =1{One item is translated} other{# items are translated}} from {site} with Supertext AI, in the background.' => '{count, plural, =1{Ein Element wird} other{# Elemente werden}} im Hintergrund mit Supertext AI aus {site} übersetzt.',
 ];
