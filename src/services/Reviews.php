@@ -317,7 +317,7 @@ class Reviews extends Component
      *
      * @return list<array{siteId: int, site: string, status: string, message?: string}>
      */
-    public function place(string $token, User $user): array
+    public function place(string $token, User $user, ?string $briefing = null): array
     {
         $this->requireReviewPermission($user);
         $cache = Craft::$app->getCache();
@@ -327,6 +327,13 @@ class Reviews extends Component
         }
         // One order per quote: a second click must not order again.
         $cache->delete('supertext-review-quote:' . $token);
+        // The briefing's text doesn't change the price, only whether there is one (Optimisation or
+        // Verification), so the box doesn't ask for a new price while it is typed: the order takes the final
+        // text. It can't turn a Verification quote into Optimisation or back.
+        $briefing = $briefing !== null ? SupertextClient::briefing($briefing) : null;
+        if ($quote['briefing'] !== null && $briefing !== null) {
+            $quote['briefing'] = $briefing;
+        }
 
         if (isset($quote['batch'])) {
             return $this->placeBatch($quote, $user);

@@ -24,7 +24,7 @@ use yii\web\Response;
  *   GET  actions/supertext-translation/reviews/info?elementId=   { available, reviews } (Supertext box)
  *   POST actions/supertext-translation/reviews/quote             { elementId, sourceSiteId, targetSiteIds[], optimisation, briefing[, skipUnavailable] } → price
  *   POST actions/supertext-translation/reviews/quote-batch       { elementIds[], sourceSiteId, targetSiteIds[], optimisation, briefing } → one price per site
- *   POST actions/supertext-translation/reviews/place             { token } → one order per site
+ *   POST actions/supertext-translation/reviews/place             { token[, briefing] } → one order per site (the final briefing text)
  *   POST actions/supertext-translation/reviews/refresh           { id } → the review's status (and the write-back once delivered)
  *   POST actions/supertext-translation/reviews/webhook           public: Supertext's webhook (Standard Webhooks signature)
  *
@@ -130,7 +130,12 @@ class ReviewsController extends Controller
         $this->requirePostRequest();
 
         try {
-            $results = Plugin::getInstance()->getReviews()->place((string) $this->request->getRequiredBodyParam('token'), $this->identity());
+            $briefing = $this->request->getBodyParam('briefing');
+            $results = Plugin::getInstance()->getReviews()->place(
+                (string) $this->request->getRequiredBodyParam('token'),
+                $this->identity(),
+                \is_string($briefing) ? $briefing : null,
+            );
         } catch (SupertextException $e) {
             return $this->asFailure(Messages::of($e));
         }
