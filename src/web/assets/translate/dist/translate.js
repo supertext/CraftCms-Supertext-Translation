@@ -560,7 +560,8 @@
     /**
      * Dialog of the index action *Translate with Supertext* (elements\actions\TranslateWithSupertext): the
      * target sites, then Supertext AI (queued, optionally overwriting) or a reviewed translation (Verification
-     * or Optimisation): every selected item is priced one after the other, then ordered after a second click.
+     * or Optimisation): one order per language with all selected items in one file (reviews/quote-batch),
+     * placed after a second click.
      */
     const MAX_REVIEW_ITEMS = 50;
     window.SupertextBulk = {
@@ -616,7 +617,7 @@
             const siteIds = () => [...form.querySelectorAll('.st-bulk-site:checked')].map((b) => Number(b.value));
             const isReview = () => Boolean($('#st-bulk-review')?.checked);
             let generation = 0;
-            let priced = null; // { tokens, total, currency }
+            let priced = null; // { token, total, currency }
             let armed = false;
             let busy = false;
             let timer = null;
@@ -635,44 +636,32 @@
                 const optimisation = $('#st-bulk-optimisation').checked;
                 const briefing = $('#st-bulk-briefing').value;
                 if (optimisation && !briefing.trim()) { price.innerHTML = `<p class="light">${esc(t('Write a briefing for the linguist: Optimisation needs one.'))}</p>`; return; }
-                const tokens = [];
-                const skipped = [];
-                let total = 0, words = 0, orders = 0, currency = '', label = '', due = '';
-                for (let i = 0; i < items.length; i++) {
-                    if (mine !== generation) return;
-                    price.innerHTML = `<p class="light"><span class="spinner"></span> ${esc(t('Pricing {done} of {total} items…', { done: i + 1, total: items.length }))}</p>`;
-                    try {
-                        const quote = (await Craft.sendActionRequest('POST', 'supertext-translation/reviews/quote', {
-                            data: {
-                                elementId: items[i].id, sourceSiteId: elementIndex.siteId, targetSiteIds: siteIds(),
-                                optimisation: optimisation ? 1 : 0, briefing: optimisation ? briefing : '', skipUnavailable: 1,
-                            },
-                        })).data;
-                        (quote.skipped || []).forEach((s) => skipped.push(`${items[i].title}, ${s.site}: ${s.message}`));
-                        if (!quote.token) continue;
-                        tokens.push(quote.token);
-                        total += quote.total;
-                        words += quote.wordCount;
-                        orders += quote.sites.length;
-                        currency = quote.currency;
-                        label = quote.serviceLabel;
-                        if (!due || quote.due > due) due = quote.due;
-                    } catch (e) {
-                        skipped.push(`${items[i].title}: ${e?.response?.data?.message ?? e}`);
-                    }
+                price.innerHTML = `<p class="light"><span class="spinner"></span> ${esc(t('Getting the price…'))}</p>`;
+                let quote;
+                try {
+                    quote = (await Craft.sendActionRequest('POST', 'supertext-translation/reviews/quote-batch', {
+                        data: {
+                            elementIds: items.map((item) => item.id), sourceSiteId: elementIndex.siteId, targetSiteIds: siteIds(),
+                            optimisation: optimisation ? 1 : 0, briefing: optimisation ? briefing : '',
+                        },
+                    })).data;
+                } catch (e) {
+                    if (mine === generation) price.innerHTML = `<p class="error">${esc(e?.response?.data?.message ?? e)}</p>`;
+                    return;
                 }
                 if (mine !== generation) return;
-                price.innerHTML = tokens.length ? `
-                    <p class="st-label">${esc(label)} · ${esc(t('{count} words', { count: words }))}</p>
-                    <p>${esc(t('{count, plural, =1{One order} other{# orders}}, one per item and site.', { count: orders }))}</p>
-                    <p><strong>${esc(t('Total: {price}', { price: money(currency, total) }))}</strong></p>
-                    <p class="light">${esc(t('Latest delivery: {date}', { date: day(due) }))}</p>
+                // One order per language: all items in one file, so Supertext's minimum per order applies once.
+                price.innerHTML = quote.token ? `
+                    <p class="st-label">${esc(quote.serviceLabel)} · ${esc(t('{count} words', { count: quote.wordCount }))}</p>
+                    <ul>${quote.sites.map((s) => `<li>${esc(t('{site}: {price}, by {date}', { site: s.site, price: money(quote.currency, s.price), date: day(s.due) }))} <span class="light">(${esc(t('{count, plural, =1{one item} other{# items}}', { count: s.items }))})</span></li>`).join('')}</ul>
+                    <p>${esc(t('{count, plural, =1{One order} other{# orders}}: one per language, with all items.', { count: quote.sites.length }))}</p>
+                    <p><strong>${esc(t('Total: {price}', { price: money(quote.currency, quote.total) }))}</strong></p>
                     <p class="light">${esc(t('Ordering places a paid order with Supertext.'))}</p>` : `<p>${esc(t('Nothing can be ordered for the selected items.'))}</p>`;
-                if (skipped.length) {
-                    price.insertAdjacentHTML('beforeend', `<p class="st-label">${esc(t('Not included:'))}</p><ul class="light">${skipped.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>`);
+                if (quote.skipped?.length) {
+                    price.insertAdjacentHTML('beforeend', `<p class="st-label">${esc(t('Not included:'))}</p><ul class="light">${quote.skipped.map((s) => `<li>${esc([s.title, s.site].filter(Boolean).join(', '))}: ${esc(s.message)}</li>`).join('')}</ul>`);
                 }
-                if (tokens.length) {
-                    priced = { tokens, total, currency };
+                if (quote.token) {
+                    priced = { token: quote.token, total: quote.total, currency: quote.currency };
                     submit.disabled = false;
                 }
             };
@@ -725,19 +714,20 @@
                 busy = true;
                 submit.disabled = true;
                 form.querySelectorAll('input, textarea').forEach((el) => { el.disabled = true; });
-                const ordered = [];
+                price.innerHTML = `<p class="light"><span class="spinner"></span> ${esc(t('Ordering…'))}</p>`;
+                let ordered = 0;
                 const failed = [];
-                for (let i = 0; i < priced.tokens.length; i++) {
-                    price.innerHTML = `<p class="light"><span class="spinner"></span> ${esc(t('Ordering {done} of {total}…', { done: i + 1, total: priced.tokens.length }))}</p>`;
-                    try {
-                        const response = (await Craft.sendActionRequest('POST', 'supertext-translation/reviews/place', { data: { token: priced.tokens[i] } })).data;
-                        response.results.forEach((r) => (r.status === 'ordered' ? ordered : failed).push(r.status === 'ordered' ? r.site : `${r.site}: ${r.message ?? r.status}`));
-                    } catch (error) {
-                        failed.push(String(error?.response?.data?.message ?? error));
-                    }
+                try {
+                    const response = (await Craft.sendActionRequest('POST', 'supertext-translation/reviews/place', { data: { token: priced.token } })).data;
+                    response.results.forEach((r) => {
+                        if (r.status === 'ordered') ordered += r.items ?? 1;
+                        else failed.push(`${r.site}: ${r.message ?? r.status}`);
+                    });
+                } catch (error) {
+                    failed.push(String(error?.response?.data?.message ?? error));
                 }
                 busy = false;
-                price.innerHTML = `<p><strong>${esc(t('{count, plural, =1{One reviewed translation is} other{# reviewed translations are}} on the way.', { count: ordered.length }))}</strong></p>
+                price.innerHTML = `<p><strong>${esc(t('{count, plural, =1{One reviewed translation is} other{# reviewed translations are}} on the way.', { count: ordered }))}</strong></p>
                     <p class="light">${esc(t('Each one is written into its site when the linguist is done. The History tab lists them.'))}</p>
                     ${failed.length ? `<p class="error">${esc(t('Not ordered:'))}</p><ul>${failed.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}`;
                 submit.classList.add('hidden');

@@ -259,43 +259,8 @@ class Translator extends Component
     public function importFile(string $content, bool $includeChanged, bool $overwrite, ?User $user = null): array
     {
         $results = [];
+        $open = $this->importOpener($overwrite, $user);
         foreach (FileExchange::read($content) as $file) {
-            $open = function (int $elementId, int $sourceSiteId, int $targetSiteId) use ($overwrite, $user): array {
-                $source = $this->elementInSite($elementId, $sourceSiteId);
-                if (!$source) {
-                    return ['error' => FileExchange::NOT_FOUND];
-                }
-                $site = Craft::$app->getSites()->getSiteById($targetSiteId);
-                $target = $site ? $this->elementInSite($elementId, $targetSiteId) : null;
-                $info = ['title' => self::label($source), 'site' => $site?->getName() ?? ''];
-                if (!$site || !$target) {
-                    return $info + ['error' => FileExchange::NO_LANGUAGE];
-                }
-                if ($user && (!$user->can(Plugin::PERMISSION) || !Craft::$app->getElements()->canSave($target, $user))) {
-                    return $info + ['error' => FileExchange::FORBIDDEN];
-                }
-                $units = $this->collectUnits($source);
-                if (!$overwrite && $this->differs($units, $target)) {
-                    return $info + ['error' => FileExchange::ALREADY_TRANSLATED];
-                }
-
-                return $info + [
-                    'segments' => $this->fileSegments($units),
-                    'write' => function (array $texts) use ($units, $target, $elementId, $sourceSiteId, $targetSiteId, $user): void {
-                        $units = $this->unitsFor($units, $target);
-                        $translations = [];
-                        foreach ($units as $i => $unit) {
-                            if (isset($texts[self::unitKey($unit)])) {
-                                $translations[$i] = $texts[self::unitKey($unit)];
-                            }
-                        }
-                        $sourceSite = Craft::$app->getSites()->getSiteById($sourceSiteId);
-                        $this->apply($units, $translations, $targetSiteId, $sourceSite?->getName() ?? '', $user);
-                        $this->remember($elementId, $sourceSiteId, $targetSiteId, $user);
-                    },
-                ];
-            };
-
             try {
                 $result = FileExchange::import($file, $includeChanged, $open);
             } catch (\Throwable $e) {
@@ -304,6 +269,87 @@ class Translator extends Component
                 }
                 $result = ['entryId' => null, 'siteId' => null, 'title' => $file->reference, 'site' => $file->targetLanguage, 'language' => $file->targetLanguage, 'error' => 'save_failed', 'params' => [], 'counts' => [], 'imported' => 0];
                 $result['message'] = Messages::of($e);
+            }
+            if ($result['error'] !== null) {
+                $result['message'] ??= Messages::fileError($result['error'], $result['params'] + ['language' => $result['language']]);
+            }
+            $results[] = $result;
+        }
+
+        return $results;
+    }
+
+    /**
+     * The import's view of an element and target site: permission and overwrite checks, the current segments
+     * and the write-back (the same as API translations). See FileExchange::import().
+     *
+     * @return callable(int, int, int): array<string, mixed>
+     */
+    private function importOpener(bool $overwrite, ?User $user): callable
+    {
+        return function (int $elementId, int $sourceSiteId, int $targetSiteId) use ($overwrite, $user): array {
+            $source = $this->elementInSite($elementId, $sourceSiteId);
+            if (!$source) {
+                return ['error' => FileExchange::NOT_FOUND];
+            }
+            $site = Craft::$app->getSites()->getSiteById($targetSiteId);
+            $target = $site ? $this->elementInSite($elementId, $targetSiteId) : null;
+            $info = ['title' => self::label($source), 'site' => $site?->getName() ?? ''];
+            if (!$site || !$target) {
+                return $info + ['error' => FileExchange::NO_LANGUAGE];
+            }
+            if ($user && (!$user->can(Plugin::PERMISSION) || !Craft::$app->getElements()->canSave($target, $user))) {
+                return $info + ['error' => FileExchange::FORBIDDEN];
+            }
+            $units = $this->collectUnits($source);
+            if (!$overwrite && $this->differs($units, $target)) {
+                return $info + ['error' => FileExchange::ALREADY_TRANSLATED];
+            }
+
+            return $info + [
+                'segments' => $this->fileSegments($units),
+                'write' => function (array $texts) use ($units, $target, $elementId, $sourceSiteId, $targetSiteId, $user): void {
+                    $units = $this->unitsFor($units, $target);
+                    $translations = [];
+                    foreach ($units as $i => $unit) {
+                        if (isset($texts[self::unitKey($unit)])) {
+                            $translations[$i] = $texts[self::unitKey($unit)];
+                        }
+                    }
+                    $sourceSite = Craft::$app->getSites()->getSiteById($sourceSiteId);
+                    $this->apply($units, $translations, $targetSiteId, $sourceSite?->getName() ?? '', $user);
+                    $this->remember($elementId, $sourceSiteId, $targetSiteId, $user);
+                },
+            ];
+        };
+    }
+
+    /**
+     * Writes a combined review file (several elements, FileExchange::exportBatch()) into each of the given
+     * elements and its target site, overwriting (the review was ordered for them). The file must carry the
+     * expected batch reference: a returned file is written nowhere else.
+     *
+     * @param list<array{elementId: int, sourceSiteId: int, targetSiteId: int}> $items
+     * @return list<array{entryId: ?int, siteId: ?int, title: string, site: string, language: string, error: ?string, params: array<string, string>, counts: array<string, int>, imported: int, message?: string}>
+     * @throws SupertextException the file isn't the expected one
+     * @throws \supertext\crafttranslation\sdk\Files\TranslationFileError invalid_file, missing_metadata, too_large
+     */
+    public function importBatch(string $content, string $reference, array $items, ?User $user = null): array
+    {
+        $files = FileExchange::read($content);
+        if (\count($files) !== 1 || $files[0]->reference !== $reference) {
+            throw new SupertextException(Craft::t('supertext-translation', 'The translated file doesn\'t belong to this order.'));
+        }
+        $open = $this->importOpener(true, $user);
+        $results = [];
+        foreach ($items as $item) {
+            try {
+                $result = FileExchange::importInto($files[0], $item['elementId'], $item['sourceSiteId'], $item['targetSiteId'], true, $open);
+            } catch (\Throwable $e) {
+                if (!$e instanceof SupertextException) {
+                    Craft::error($e, __METHOD__);
+                }
+                $result = ['entryId' => $item['elementId'], 'siteId' => $item['targetSiteId'], 'title' => '', 'site' => '', 'language' => $files[0]->targetLanguage, 'error' => 'save_failed', 'params' => [], 'counts' => [], 'imported' => 0, 'message' => Messages::of($e)];
             }
             if ($result['error'] !== null) {
                 $result['message'] ??= Messages::fileError($result['error'], $result['params'] + ['language' => $result['language']]);

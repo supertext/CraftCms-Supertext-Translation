@@ -34,6 +34,7 @@ class m261202_000000_reviews extends Migration
             'targetSiteId' => $migration->integer()->notNull(),
             'userId' => $migration->integer(),
             'translationId' => $migration->string(64),
+            'batch' => $migration->string(36),
             'title' => $migration->string()->notNull()->defaultValue(''),
             'service' => $migration->string(20)->notNull(),
             'serviceLabel' => $migration->string()->notNull()->defaultValue(''),
@@ -54,6 +55,7 @@ class m261202_000000_reviews extends Migration
         ]);
         $migration->createIndex(null, ReviewRecord::TABLE, ['elementId', 'targetSiteId']);
         $migration->createIndex(null, ReviewRecord::TABLE, ['status']);
+        $migration->createIndex(null, ReviewRecord::TABLE, ['translationId']);
         $migration->addForeignKey(null, ReviewRecord::TABLE, ['elementId'], Table::ELEMENTS, ['id'], 'SET NULL');
         $migration->addForeignKey(null, ReviewRecord::TABLE, ['sourceSiteId'], Table::SITES, ['id'], 'CASCADE');
         $migration->addForeignKey(null, ReviewRecord::TABLE, ['targetSiteId'], Table::SITES, ['id'], 'CASCADE');

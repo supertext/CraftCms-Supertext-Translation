@@ -23,6 +23,7 @@ use yii\web\Response;
  *
  *   GET  actions/supertext-translation/reviews/info?elementId=   { available, reviews } (Supertext box)
  *   POST actions/supertext-translation/reviews/quote             { elementId, sourceSiteId, targetSiteIds[], optimisation, briefing[, skipUnavailable] } → price
+ *   POST actions/supertext-translation/reviews/quote-batch       { elementIds[], sourceSiteId, targetSiteIds[], optimisation, briefing } → one price per site
  *   POST actions/supertext-translation/reviews/place             { token } → one order per site
  *   POST actions/supertext-translation/reviews/refresh           { id } → the review's status (and the write-back once delivered)
  *   POST actions/supertext-translation/reviews/webhook           public: Supertext's webhook (Standard Webhooks signature)
@@ -86,6 +87,36 @@ class ReviewsController extends Controller
                 $briefing,
                 $this->identity(),
                 (bool) $this->request->getBodyParam('skipUnavailable', false),
+            );
+        } catch (SupertextException $e) {
+            return $this->asFailure(Messages::of($e));
+        }
+
+        return $this->asJson($quote);
+    }
+
+    /** The index action: one combined order per target site for all selected elements (Reviews::quoteBatch()). */
+    public function actionQuoteBatch(): Response
+    {
+        $this->requirePostRequest();
+        $elementIds = array_map('intval', (array) $this->request->getBodyParam('elementIds', []));
+        $targets = array_map('intval', (array) $this->request->getBodyParam('targetSiteIds', []));
+        if ($elementIds === [] || $targets === []) {
+            return $this->asFailure(Craft::t('supertext-translation', 'Choose at least one site.'));
+        }
+        $optimisation = (bool) $this->request->getBodyParam('optimisation', false);
+        $briefing = $optimisation ? trim((string) $this->request->getBodyParam('briefing', '')) : '';
+        if ($optimisation && $briefing === '') {
+            return $this->asFailure(Craft::t('supertext-translation', 'Write a briefing for the linguist: Optimisation needs one.'));
+        }
+
+        try {
+            $quote = Plugin::getInstance()->getReviews()->quoteBatch(
+                $elementIds,
+                (int) $this->request->getRequiredBodyParam('sourceSiteId'),
+                $targets,
+                $briefing,
+                $this->identity(),
             );
         } catch (SupertextException $e) {
             return $this->asFailure(Messages::of($e));

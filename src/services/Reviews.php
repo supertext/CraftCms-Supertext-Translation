@@ -179,6 +179,139 @@ class Reviews extends Component
         return ['token' => $token, 'skipped' => $skipped] + ReviewQuotes::combine($quotes, $now);
     }
 
+    /** At most this many elements in one combined order (the index action). */
+    public const MAX_BATCH_ITEMS = 50;
+
+    /**
+     * Prices a combined order (index action): per target site, one HTML file with the texts of all the given
+     * elements that can be ordered there, so one order per site instead of one per element and site (Supertext
+     * charges a minimum per order). An element that isn't in a site is left out of that site silently; one
+     * that can't be ordered there (not allowed, review on its way, nothing to translate) is listed in `skipped`.
+     *
+     * @param list<int> $elementIds
+     * @param list<int> $targetSiteIds
+     * @return array{token: string|null, skipped: list<array{title: string, site: string, message: string}>, currency?: string, total?: float, wordCount?: int, service?: string, serviceLabel?: string, due?: string, sites: list<array{siteId: int, site: string, price: float, due: string, items: int}>}
+     */
+    public function quoteBatch(array $elementIds, int $sourceSiteId, array $targetSiteIds, string $briefing, User $user): array
+    {
+        $this->requireReviewPermission($user);
+        $elementIds = array_values(array_unique(array_map('intval', $elementIds)));
+        if (\count($elementIds) > self::MAX_BATCH_ITEMS) {
+            throw new SupertextException(Craft::t('supertext-translation', 'Select at most {max} items for a reviewed translation.', ['max' => self::MAX_BATCH_ITEMS]));
+        }
+        $translator = Plugin::getInstance()->getTranslator();
+        $settings = Plugin::getInstance()->getSettings();
+        $sourceSite = Craft::$app->getSites()->getSiteById($sourceSiteId);
+        if (!$sourceSite) {
+            throw new SupertextException(Craft::t('supertext-translation', 'This content was not found.'));
+        }
+        $sourceCode = $settings->sourceCode($sourceSite->handle, $sourceSite->language);
+        $briefing = SupertextClient::briefing($briefing);
+
+        // The source texts of each element, once.
+        $sources = [];
+        foreach ($elementIds as $elementId) {
+            $source = $translator->elementInSite($elementId, $sourceSiteId);
+            if ($source && Craft::$app->getElements()->canView($source, $user)) {
+                $sources[$elementId] = ['title' => Translator::label($source), 'segments' => $translator->fileSegments($translator->collectUnits($source))];
+            }
+        }
+
+        $client = $translator->client();
+        $batch = StringHelper::UUID();
+        $now = time();
+        $targets = [];
+        $skipped = [];
+        foreach (array_values(array_unique(array_map('intval', $targetSiteIds))) as $siteId) {
+            $site = Craft::$app->getSites()->getSiteById($siteId);
+            if (!$site || $siteId === $sourceSiteId) {
+                continue;
+            }
+            $items = [];
+            $segments = [];
+            foreach ($sources as $elementId => $source) {
+                $target = $translator->elementInSite($elementId, $siteId);
+                if (!$target) {
+                    continue;
+                }
+                $message = null;
+                if (!Craft::$app->getElements()->canSave($target, $user)) {
+                    $message = Craft::t('supertext-translation', 'You are not allowed to edit this content in this site.');
+                } elseif ($this->openReview($elementId, $siteId) !== null) {
+                    $message = Craft::t('supertext-translation', '{site}: a reviewed translation is already on its way.', ['site' => $site->getName()]);
+                } elseif (array_filter($source['segments'], static fn (array $s): bool => trim($s['text']) !== '') === []) {
+                    $message = Craft::t('supertext-translation', 'Nothing to translate.');
+                }
+                if ($message !== null) {
+                    $skipped[] = ['title' => $source['title'], 'site' => $site->getName(), 'message' => $message];
+                    continue;
+                }
+                $items[] = ['elementId' => $elementId, 'title' => $source['title']];
+                array_push($segments, ...$source['segments']);
+            }
+            if ($items === []) {
+                continue;
+            }
+            try {
+                $targetCode = $settings->targetCode($site->handle, $site->language);
+                $politeness = $settings->politeness($site->handle);
+                $file = FileExchange::exportBatch($batch, $sourceSiteId, $sourceCode, ['siteId' => $siteId, 'handle' => $site->handle, 'language' => $targetCode], $segments);
+                if ($file === null) {
+                    continue;
+                }
+                $quote = $client->quoteReview($file['content'], $file['filename'], $sourceCode, $targetCode, $politeness, $briefing);
+            } catch (SupertextException $e) {
+                $skipped[] = ['title' => '', 'site' => $site->getName(), 'message' => Messages::of($e)];
+                continue;
+            }
+            $prices = $quote->prices;
+            $targets[] = [
+                'siteId' => $siteId,
+                'site' => $site->getName(),
+                'targetCode' => $targetCode,
+                'politeness' => $politeness,
+                'document' => $file['content'],
+                'filename' => $file['filename'],
+                'currency' => strtoupper((string) array_key_first($prices)),
+                'price' => (float) (reset($prices) ?: 0.0),
+                'wordCount' => $quote->wordCount,
+                'seconds' => $quote->estimatedDurationSeconds,
+                'serviceLabel' => $quote->serviceLabel,
+                'briefingApplied' => $quote->briefingApplied,
+                'items' => $items,
+            ];
+        }
+        if ($targets === []) {
+            return ['token' => null, 'sites' => [], 'skipped' => $skipped];
+        }
+
+        $token = StringHelper::randomString(32);
+        Craft::$app->getCache()->set('supertext-review-quote:' . $token, [
+            'userId' => (int) $user->id,
+            'batch' => $batch,
+            'sourceSiteId' => $sourceSiteId,
+            'sourceCode' => $sourceCode,
+            'briefing' => $briefing,
+            'targets' => $targets,
+        ], self::QUOTE_TTL);
+
+        $combined = ReviewQuotes::combine(array_map(static fn (array $t): array => [
+            'siteId' => $t['siteId'],
+            'site' => $t['site'],
+            'currency' => $t['currency'],
+            'price' => $t['price'],
+            'wordCount' => $t['wordCount'],
+            'seconds' => $t['seconds'],
+            'serviceLabel' => $t['serviceLabel'],
+            'briefingApplied' => $t['briefingApplied'],
+        ], $targets), $now);
+        foreach ($combined['sites'] as $i => $site) {
+            $combined['sites'][$i]['items'] = \count($targets[$i]['items']);
+        }
+
+        return ['token' => $token, 'skipped' => $skipped] + $combined;
+    }
+
     /**
      * Places the quoted reviews (one order per site).
      *
@@ -194,6 +327,10 @@ class Reviews extends Component
         }
         // One order per quote: a second click must not order again.
         $cache->delete('supertext-review-quote:' . $token);
+
+        if (isset($quote['batch'])) {
+            return $this->placeBatch($quote, $user);
+        }
 
         $client = Plugin::getInstance()->getTranslator()->client();
         $results = [];
@@ -245,6 +382,79 @@ class Reviews extends Component
                 $record->status = self::STATUS_FAILED;
                 $record->error = Messages::of($e);
                 $record->save(false);
+                $results[] = $result + ['status' => 'error', 'message' => Messages::of($e)];
+            }
+        }
+        if ($ordered) {
+            $this->ensureWebhook();
+        }
+
+        return $results;
+    }
+
+    /**
+     * Places a combined order (quoteBatch()): one order per target site, one row per element and site that
+     * share the order's translationId and the batch. The price and words are on the site's first row.
+     *
+     * @param array<string, mixed> $quote
+     * @return list<array{siteId: int, site: string, status: string, items: int, message?: string}>
+     */
+    private function placeBatch(array $quote, User $user): array
+    {
+        $client = Plugin::getInstance()->getTranslator()->client();
+        $results = [];
+        $ordered = false;
+        foreach ($quote['targets'] as $target) {
+            $result = ['siteId' => (int) $target['siteId'], 'site' => (string) $target['site'], 'items' => \count($target['items'])];
+            $records = [];
+            foreach ($target['items'] as $i => $item) {
+                $record = new ReviewRecord();
+                $record->uid = StringHelper::UUID();
+                $record->batch = (string) $quote['batch'];
+                $record->elementId = (int) $item['elementId'];
+                $record->sourceSiteId = (int) $quote['sourceSiteId'];
+                $record->targetSiteId = (int) $target['siteId'];
+                $record->userId = (int) $user->id;
+                $record->title = mb_substr((string) $item['title'], 0, 255);
+                $record->service = $quote['briefing'] !== null ? self::SERVICE_OPTIMISATION : self::SERVICE_VERIFICATION;
+                $record->serviceLabel = mb_substr((string) $target['serviceLabel'], 0, 255);
+                $record->briefing = $quote['briefing'];
+                $record->price = $i === 0 ? number_format((float) $target['price'], 2, '.', '') : null;
+                $record->currency = (string) $target['currency'];
+                $record->wordCount = $i === 0 ? (int) $target['wordCount'] : 0;
+                $record->status = self::STATUS_ORDERING;
+                $record->document = (string) $target['document'];
+                $record->save(false);
+                $records[] = $record;
+            }
+
+            try {
+                $order = $client->orderReview(
+                    (string) $target['document'],
+                    (string) $target['filename'],
+                    (string) $quote['sourceCode'],
+                    (string) $target['targetCode'],
+                    (string) $target['politeness'],
+                    $quote['briefing'],
+                );
+                foreach ($records as $record) {
+                    $record->translationId = mb_substr($order->translationId, 0, 64);
+                    $record->serviceLabel = mb_substr($order->serviceLabel, 0, 255);
+                    $record->status = self::STATUS_IN_PROGRESS;
+                    $record->dueDate = gmdate('Y-m-d\TH:i:s\Z', time() + max(0, (int) $target['seconds']));
+                    $record->save(false);
+                }
+                $results[] = $result + ['status' => 'ordered'];
+                $ordered = true;
+            } catch (\Throwable $e) {
+                if (!$e instanceof SupertextException) {
+                    Craft::error($e, __METHOD__);
+                }
+                foreach ($records as $record) {
+                    $record->status = self::STATUS_FAILED;
+                    $record->error = Messages::of($e);
+                    $record->save(false);
+                }
                 $results[] = $result + ['status' => 'error', 'message' => Messages::of($e)];
             }
         }
@@ -368,26 +578,89 @@ class Reviews extends Component
         $client = Plugin::getInstance()->getTranslator()->client();
         $status = $client->reviewStatus((string) $record->translationId);
         $record->dateChecked = Db::prepareDateForDb(new \DateTime());
+        // A combined order: every element's row shares the order (and its status).
+        $records = $record->batch !== null ? self::orderRows($record) : [$record];
+        foreach ($records as $row) {
+            $row->dateChecked = $record->dateChecked;
+        }
         if ($status->status === self::STATUS_FAILED) {
-            $record->status = self::STATUS_FAILED;
-            $record->error = $status->error !== null && $status->error !== ''
-                ? mb_substr($status->error, 0, 2000)
-                : Craft::t('supertext-translation', 'Supertext could not complete the review.');
-            $record->save(false);
+            foreach ($records as $row) {
+                $row->status = self::STATUS_FAILED;
+                $row->error = $status->error !== null && $status->error !== ''
+                    ? mb_substr($status->error, 0, 2000)
+                    : Craft::t('supertext-translation', 'Supertext could not complete the review.');
+                $row->save(false);
+            }
 
             return;
         }
         if ($status->status === self::STATUS_COMPLETED) {
             $content = $client->downloadReview((string) $record->translationId);
             if ($content !== null) {
-                $record->status = self::STATUS_COMPLETED;
-                $record->save(false);
-                $this->writeBack($record, $content);
+                foreach ($records as $row) {
+                    $row->status = self::STATUS_COMPLETED;
+                    $row->save(false);
+                }
+                $record->batch !== null ? $this->writeBackBatch($records, $content) : $this->writeBack($record, $content);
 
                 return;
             }
         }
-        $record->save(false);
+        foreach ($records as $row) {
+            $row->save(false);
+        }
+    }
+
+    /**
+     * The rows of a combined order that aren't written yet (all elements of one target site).
+     *
+     * @return list<ReviewRecord>
+     */
+    private static function orderRows(ReviewRecord $record): array
+    {
+        /** @var list<ReviewRecord> $rows */
+        $rows = ReviewRecord::find()->where(['translationId' => $record->translationId, 'batch' => $record->batch, 'dateWritten' => null])->orderBy(['id' => SORT_ASC])->all();
+
+        return $rows !== [] ? $rows : [$record];
+    }
+
+    /**
+     * Writes a delivered combined file into each element of the order (its own texts only), once per row.
+     *
+     * @param list<ReviewRecord> $records
+     */
+    public function writeBackBatch(array $records, string $content): void
+    {
+        $first = $records[0];
+        $errors = [];
+        $results = [];
+        try {
+            $content = OrderCallback::restoreHead($first->document, $content);
+            $items = array_map(static fn (ReviewRecord $r): array => ['elementId' => (int) $r->elementId, 'sourceSiteId' => (int) $r->sourceSiteId, 'targetSiteId' => (int) $r->targetSiteId], array_values(array_filter($records, static fn (ReviewRecord $r): bool => $r->elementId !== null)));
+            foreach (Plugin::getInstance()->getTranslator()->importBatch($content, FileExchange::batchReference((string) $first->batch, (int) $first->sourceSiteId, (int) $first->targetSiteId), $items) as $result) {
+                $results[(int) $result['entryId']] = $result;
+            }
+        } catch (\Throwable $e) {
+            if (!$e instanceof SupertextException && !$e instanceof TranslationFileError) {
+                Craft::error($e, __METHOD__);
+            }
+            $errors[] = $e instanceof TranslationFileError ? Messages::fileError($e->errorCode) : Messages::of($e);
+        }
+        foreach ($records as $record) {
+            $result = $results[(int) $record->elementId] ?? null;
+            $record->imported = (int) ($result['imported'] ?? 0);
+            $rowErrors = $errors;
+            if ($result !== null && $result['error'] !== null) {
+                $rowErrors[] = (string) ($result['message'] ?? $result['error']);
+            } elseif ($result === null && $errors === []) {
+                $rowErrors[] = Craft::t('supertext-translation', 'This content was not found.');
+            }
+            $record->error = $rowErrors !== [] ? mb_substr(implode(' ', array_unique($rowErrors)), 0, 2000) : null;
+            if ($record->imported > 0) {
+                $record->dateWritten = Db::prepareDateForDb(new \DateTime());
+            }
+            $record->save(false);
+        }
     }
 
 
@@ -475,7 +748,7 @@ class Reviews extends Component
         return $query->all();
     }
 
-    /** @return array{id: int, elementId: ?int, title: string, siteId: int, site: string, status: string, open: bool, written: bool, ordered: string, due: ?string, service: string, serviceLabel: string, briefing: ?string, price: ?string, currency: string, wordCount: int, translationId: ?string, error: ?string, imported: ?int, checked: ?string} */
+    /** @return array{id: int, elementId: ?int, title: string, siteId: int, site: string, status: string, open: bool, written: bool, ordered: string, due: ?string, service: string, serviceLabel: string, briefing: ?string, price: ?string, currency: string, wordCount: int, translationId: ?string, error: ?string, imported: ?int, checked: ?string, batch: ?string, batchItems: int} */
     public static function row(ReviewRecord $record): array
     {
         $written = $record->dateWritten !== null;
@@ -501,6 +774,8 @@ class Reviews extends Component
             'error' => $record->error,
             'imported' => $record->imported !== null ? (int) $record->imported : null,
             'checked' => $record->dateChecked,
+            'batch' => $record->batch,
+            'batchItems' => $record->batch !== null ? (int) ReviewRecord::find()->where(['batch' => $record->batch, 'targetSiteId' => $record->targetSiteId])->count() : 1,
         ];
     }
 
