@@ -557,6 +557,191 @@
         });
     }
 
+    /**
+     * Dialog of the index action *Translate with Supertext* (elements\actions\TranslateWithSupertext): the
+     * target sites, then Supertext AI (queued, optionally overwriting) or a reviewed translation (Verification
+     * or Optimisation): every selected item is priced one after the other, then ordered after a second click.
+     */
+    const MAX_REVIEW_ITEMS = 50;
+    window.SupertextBulk = {
+        open(actionType, sites, reviews, selectedItems, elementIndex) {
+            const source = sites.find((s) => s.id == elementIndex.siteId);
+            const targets = sites.filter((s) => s.id != elementIndex.siteId);
+            const items = selectedItems.toArray().map((row) => {
+                const el = row.querySelector('.element');
+                return { id: Number(el?.dataset.id), title: el?.dataset.title || el?.dataset.id || '' };
+            }).filter((item) => item.id);
+            const form = document.createElement('form');
+            form.className = 'modal fitted supertext-bulk';
+            form.innerHTML = `
+                <div class="body">
+                    <h2>${esc(t('Translate with Supertext'))}</h2>
+                    <p>${esc(t('{count, plural, =1{One item} other{# items}} from {site}.', { count: items.length, site: source ? source.name : '' }))}</p>
+                    <p class="st-label"><strong>${esc(t('Into'))}</strong></p>
+                    ${targets.map((s) => `<div><input type="checkbox" class="checkbox st-bulk-site" id="st-bulk-${s.id}" value="${s.id}" checked><label for="st-bulk-${s.id}">${esc(s.name)} <code>${esc(s.language)}</code></label></div>`).join('')}
+                    ${reviews ? `
+                        <p class="st-label" style="margin-top: 14px;"><strong>${esc(t('Service'))}</strong></p>
+                        <div><input type="radio" class="radio" name="st-bulk-service" id="st-bulk-ai" value="ai" checked><label for="st-bulk-ai">${esc(t('Supertext AI'))}</label></div>
+                        <div><input type="radio" class="radio" name="st-bulk-service" id="st-bulk-review" value="review"><label for="st-bulk-review">${esc(t('Reviewed translation (AI translation checked by a linguist)'))}</label></div>` : ''}
+                    <div class="st-bulk-ai-options" style="margin-top: 14px;">
+                        <div><input type="checkbox" class="checkbox" id="st-bulk-overwrite"><label for="st-bulk-overwrite">${esc(t('Overwrite existing translations'))}</label></div>
+                        <p class="light">${esc(t('Off: sites that already have their own text are skipped.'))}</p>
+                        <p class="light">${esc(t('Translated in the background.'))}</p>
+                    </div>
+                    <div class="st-bulk-review-options hidden" style="margin-top: 14px; max-width: 460px;">
+                        <div><input type="checkbox" class="checkbox" id="st-bulk-optimisation"><label for="st-bulk-optimisation">${esc(t('Optimisation'))}</label></div>
+                        <p class="light">${esc(t('Off: the linguist checks the translation (Verification). On: they work to your briefing: tone, audience, purpose (Optimisation).'))}</p>
+                        <div class="st-bulk-briefing hidden">
+                            <p class="st-label"><label for="st-bulk-briefing">${esc(t('Briefing for the linguist'))}</label></p>
+                            <textarea id="st-bulk-briefing" class="text fullwidth" rows="3" maxlength="2000"></textarea>
+                        </div>
+                        <div class="st-bulk-price" aria-live="polite" style="margin-top: 10px;"></div>
+                    </div>
+                    <p class="error" hidden></p>
+                </div>
+                <div class="footer"><div class="buttons right">
+                    <button type="button" class="btn st-bulk-cancel">${esc(Craft.t('app', 'Cancel'))}</button>
+                    <button type="submit" class="btn submit">${esc(t('Translate'))}</button>
+                </div></div>`;
+            document.body.appendChild(form);
+            const $ = (selector) => form.querySelector(selector);
+            const modal = new Garnish.Modal(form, { onHide: () => { busy = false; modal.destroy(); form.remove(); } });
+            const submit = $('.footer .submit');
+            const errorLine = $('.body .error');
+            const price = $('.st-bulk-price');
+            const siteIds = () => [...form.querySelectorAll('.st-bulk-site:checked')].map((b) => Number(b.value));
+            const isReview = () => Boolean($('#st-bulk-review')?.checked);
+            let generation = 0;
+            let priced = null; // { tokens, total, currency }
+            let armed = false;
+            let busy = false;
+            let timer = null;
+
+            const showError = (message) => { errorLine.textContent = message; errorLine.hidden = !message; };
+
+            const reprice = async () => {
+                const mine = ++generation;
+                priced = null;
+                armed = false;
+                submit.textContent = t('Order');
+                submit.disabled = true;
+                showError('');
+                if (!siteIds().length) { price.innerHTML = `<p class="light">${esc(t('Choose at least one site.'))}</p>`; return; }
+                if (items.length > MAX_REVIEW_ITEMS) { price.innerHTML = `<p class="light">${esc(t('Select at most {max} items for a reviewed translation.', { max: MAX_REVIEW_ITEMS }))}</p>`; return; }
+                const optimisation = $('#st-bulk-optimisation').checked;
+                const briefing = $('#st-bulk-briefing').value;
+                if (optimisation && !briefing.trim()) { price.innerHTML = `<p class="light">${esc(t('Write a briefing for the linguist: Optimisation needs one.'))}</p>`; return; }
+                const tokens = [];
+                const skipped = [];
+                let total = 0, words = 0, orders = 0, currency = '', label = '', due = '';
+                for (let i = 0; i < items.length; i++) {
+                    if (mine !== generation) return;
+                    price.innerHTML = `<p class="light"><span class="spinner"></span> ${esc(t('Pricing {done} of {total} items…', { done: i + 1, total: items.length }))}</p>`;
+                    try {
+                        const quote = (await Craft.sendActionRequest('POST', 'supertext-translation/reviews/quote', {
+                            data: {
+                                elementId: items[i].id, sourceSiteId: elementIndex.siteId, targetSiteIds: siteIds(),
+                                optimisation: optimisation ? 1 : 0, briefing: optimisation ? briefing : '', skipUnavailable: 1,
+                            },
+                        })).data;
+                        (quote.skipped || []).forEach((s) => skipped.push(`${items[i].title}, ${s.site}: ${s.message}`));
+                        if (!quote.token) continue;
+                        tokens.push(quote.token);
+                        total += quote.total;
+                        words += quote.wordCount;
+                        orders += quote.sites.length;
+                        currency = quote.currency;
+                        label = quote.serviceLabel;
+                        if (!due || quote.due > due) due = quote.due;
+                    } catch (e) {
+                        skipped.push(`${items[i].title}: ${e?.response?.data?.message ?? e}`);
+                    }
+                }
+                if (mine !== generation) return;
+                price.innerHTML = tokens.length ? `
+                    <p class="st-label">${esc(label)} · ${esc(t('{count} words', { count: words }))}</p>
+                    <p>${esc(t('{count, plural, =1{One order} other{# orders}}, one per item and site.', { count: orders }))}</p>
+                    <p><strong>${esc(t('Total: {price}', { price: money(currency, total) }))}</strong></p>
+                    <p class="light">${esc(t('Latest delivery: {date}', { date: day(due) }))}</p>
+                    <p class="light">${esc(t('Ordering places a paid order with Supertext.'))}</p>` : `<p>${esc(t('Nothing can be ordered for the selected items.'))}</p>`;
+                if (skipped.length) {
+                    price.insertAdjacentHTML('beforeend', `<p class="st-label">${esc(t('Not included:'))}</p><ul class="light">${skipped.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>`);
+                }
+                if (tokens.length) {
+                    priced = { tokens, total, currency };
+                    submit.disabled = false;
+                }
+            };
+
+            const updateMode = () => {
+                const review = isReview();
+                $('.st-bulk-ai-options').classList.toggle('hidden', review);
+                $('.st-bulk-review-options').classList.toggle('hidden', !review);
+                if (review) {
+                    reprice();
+                } else {
+                    generation++;
+                    submit.textContent = t('Translate');
+                    submit.disabled = false;
+                    showError('');
+                }
+            };
+            form.querySelectorAll('input[name="st-bulk-service"]').forEach((r) => r.addEventListener('change', updateMode));
+            form.querySelectorAll('.st-bulk-site').forEach((b) => b.addEventListener('change', () => { if (isReview()) reprice(); }));
+            $('#st-bulk-optimisation').addEventListener('change', (e) => {
+                $('.st-bulk-briefing').classList.toggle('hidden', !e.target.checked);
+                if (e.target.checked) $('#st-bulk-briefing').focus();
+                reprice();
+            });
+            $('#st-bulk-briefing').addEventListener('input', () => {
+                clearTimeout(timer);
+                generation++;
+                submit.disabled = true;
+                timer = setTimeout(reprice, 800);
+            });
+            $('.st-bulk-cancel').addEventListener('click', () => modal.hide());
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (busy) return;
+                const chosen = siteIds();
+                if (!chosen.length) { showError(t('Choose at least one site.')); return; }
+                if (!isReview()) {
+                    modal.hide();
+                    elementIndex.submitAction(actionType, { targetSiteIds: chosen, overwrite: $('#st-bulk-overwrite').checked ? 1 : 0 });
+                    return;
+                }
+                if (!priced) return;
+                // Two clicks: the first one shows the total on the button.
+                if (!armed) {
+                    armed = true;
+                    submit.textContent = t('Confirm paid order: {price}', { price: money(priced.currency, priced.total) });
+                    return;
+                }
+                busy = true;
+                submit.disabled = true;
+                form.querySelectorAll('input, textarea').forEach((el) => { el.disabled = true; });
+                const ordered = [];
+                const failed = [];
+                for (let i = 0; i < priced.tokens.length; i++) {
+                    price.innerHTML = `<p class="light"><span class="spinner"></span> ${esc(t('Ordering {done} of {total}…', { done: i + 1, total: priced.tokens.length }))}</p>`;
+                    try {
+                        const response = (await Craft.sendActionRequest('POST', 'supertext-translation/reviews/place', { data: { token: priced.tokens[i] } })).data;
+                        response.results.forEach((r) => (r.status === 'ordered' ? ordered : failed).push(r.status === 'ordered' ? r.site : `${r.site}: ${r.message ?? r.status}`));
+                    } catch (error) {
+                        failed.push(String(error?.response?.data?.message ?? error));
+                    }
+                }
+                busy = false;
+                price.innerHTML = `<p><strong>${esc(t('{count, plural, =1{One reviewed translation is} other{# reviewed translations are}} on the way.', { count: ordered.length }))}</strong></p>
+                    <p class="light">${esc(t('Each one is written into its site when the linguist is done. The History tab lists them.'))}</p>
+                    ${failed.length ? `<p class="error">${esc(t('Not ordered:'))}</p><ul>${failed.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}`;
+                submit.classList.add('hidden');
+                $('.st-bulk-cancel').textContent = Craft.t('app', 'Close');
+            });
+        },
+    };
+
     const start = () => document.querySelectorAll('[data-supertext]:not([data-supertext-ready])').forEach((box) => {
         box.setAttribute('data-supertext-ready', '');
         init(box);

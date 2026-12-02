@@ -13,6 +13,7 @@
 
 ### Changed
 
+- **Reviewed translation for many items:** the index action's dialog offers *Supertext AI* or *Reviewed translation* (platform API, permission to order). For a reviewed translation it prices all selected items (up to 50), shows the total and what isn't included, and orders them after a confirmation click.
 - **Translate many items at once:** the index action *Translate with Supertext* opens a dialog: choose the target sites (instead of always all) and whether to **overwrite existing translations** (instead of always skipping them).
 - **Reviewed translation:** an **Optimisation** checkbox chooses the service; ticking it shows the briefing field, which Optimisation needs. Unticked, it is always Verification (no briefing is sent).
 - Settings: **Supertext API** (*Live*, *Staging*, *Testing*) now applies to the platform API too (`api-platform.supertext.com`, `api-platform.staging.supertext.com`, `api-platform.testing.supertext.com`). The *Professional translation* section is shown only while *Classic API* is on; *Review service address* and the *Translation review* column are greyed out while it is off. The page follows the switch at once, before saving.
