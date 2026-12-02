@@ -22,7 +22,7 @@ use yii\web\Response;
  * Reviewed translation (services\Reviews):
  *
  *   GET  actions/supertext-translation/reviews/info?elementId=   { available, reviews } (Supertext box)
- *   POST actions/supertext-translation/reviews/quote             { elementId, sourceSiteId, targetSiteIds[], briefing } → price
+ *   POST actions/supertext-translation/reviews/quote             { elementId, sourceSiteId, targetSiteIds[], optimisation, briefing } → price
  *   POST actions/supertext-translation/reviews/place             { token } → one order per site
  *   POST actions/supertext-translation/reviews/refresh           { id } → the review's status (and the write-back once delivered)
  *   POST actions/supertext-translation/reviews/webhook           public: Supertext's webhook (Standard Webhooks signature)
@@ -71,12 +71,19 @@ class ReviewsController extends Controller
             return $this->asFailure(Craft::t('supertext-translation', 'Choose at least one site.'));
         }
 
+        // Optimisation is ordered with a briefing (Supertext's API decides by it); Verification never sends one.
+        $optimisation = (bool) $this->request->getBodyParam('optimisation', false);
+        $briefing = $optimisation ? trim((string) $this->request->getBodyParam('briefing', '')) : '';
+        if ($optimisation && $briefing === '') {
+            return $this->asFailure(Craft::t('supertext-translation', 'Write a briefing for the linguist: Optimisation needs one.'));
+        }
+
         try {
             $quote = Plugin::getInstance()->getReviews()->quote(
                 (int) $this->request->getRequiredBodyParam('elementId'),
                 (int) $this->request->getRequiredBodyParam('sourceSiteId'),
                 $targets,
-                (string) $this->request->getBodyParam('briefing', ''),
+                $briefing,
                 $this->identity(),
             );
         } catch (SupertextException $e) {

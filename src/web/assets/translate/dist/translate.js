@@ -272,7 +272,7 @@
 
     /**
      * Reviewed translation (AI translation checked by a Supertext linguist): the price for the chosen
-     * sites (all without an open review at first), with or without a briefing, as soon as the section
+     * sites (all without an open review at first), Verification or Optimisation (with a briefing), as soon as the section
      * opens and after every change; then the order (two clicks). Supertext's webhook (or *Update status*
      * on the History tab) brings the review back into the site.
      */
@@ -296,13 +296,18 @@
                         <label for="st-review-${s.id}">${esc(s.name)} <code>${esc(s.language)}</code></label>
                         ${open.has(s.id) ? `<span class="st-chip">${esc(t('In review'))}</span>` : ''}
                     </div>`).join('')}
-                <p class="st-label"><label for="st-review-briefing">${esc(t('Briefing for the linguist (optional)'))}</label></p>
-                <textarea id="st-review-briefing" class="text fullwidth" rows="3" maxlength="2000"></textarea>
-                <p class="st-hint">${esc(t('Without a briefing, the linguist checks the translation (Verification). With one, they work to it: tone, audience, purpose (Optimisation).'))}</p>
+                <div class="st-site"><input type="checkbox" class="checkbox" id="st-review-optimisation"><label for="st-review-optimisation">${esc(t('Optimisation'))}</label></div>
+                <p class="st-hint">${esc(t('Off: the linguist checks the translation (Verification). On: they work to your briefing: tone, audience, purpose (Optimisation).'))}</p>
+                <div class="st-review-briefing-field hidden">
+                    <p class="st-label"><label for="st-review-briefing">${esc(t('Briefing for the linguist'))}</label></p>
+                    <textarea id="st-review-briefing" class="text fullwidth" rows="3" maxlength="2000"></textarea>
+                </div>
                 <div class="st-review-result" aria-live="polite"></div>`;
             panel.querySelectorAll('input, select, textarea, button').forEach((el) => el.setAttribute('form', 'supertext-no-form'));
 
             const briefing = panel.querySelector('#st-review-briefing');
+            const optimisation = panel.querySelector('#st-review-optimisation');
+            const briefingField = panel.querySelector('.st-review-briefing-field');
             const result = panel.querySelector('.st-review-result');
             const sites = () => [...panel.querySelectorAll('.st-review-site:checked')].map((b) => Number(b.value));
             // The price is shown right away (a quote costs nothing) and again after every change of the
@@ -316,10 +321,18 @@
                     result.innerHTML = `<p class="st-hint">${esc(t('Choose at least one site.'))}</p>`;
                     return;
                 }
+                if (optimisation.checked && !briefing.value.trim()) {
+                    result.innerHTML = `<p class="st-hint">${esc(t('Write a briefing for the linguist: Optimisation needs one.'))}</p>`;
+                    return;
+                }
                 result.innerHTML = '<div class="supertext-loading"><span class="spinner"></span></div>';
                 try {
                     const quote = (await Craft.sendActionRequest('POST', 'supertext-translation/reviews/quote', {
-                        data: { elementId, sourceSiteId: source.id, targetSiteIds, briefing: briefing.value },
+                        data: {
+                            elementId, sourceSiteId: source.id, targetSiteIds,
+                            optimisation: optimisation.checked ? 1 : 0,
+                            briefing: optimisation.checked ? briefing.value : '',
+                        },
                     })).data;
                     if (mine !== request) return;
                     const total = money(quote.currency, quote.total);
@@ -365,6 +378,12 @@
                     if (mine === request) result.innerHTML = `<p class="error">${esc(e?.response?.data?.message ?? e)}</p>`;
                 }
             };
+            optimisation.addEventListener('change', () => {
+                briefingField.classList.toggle('hidden', !optimisation.checked);
+                if (optimisation.checked) briefing.focus();
+                clearTimeout(timer);
+                quote();
+            });
             briefing.addEventListener('input', () => {
                 clearTimeout(timer);
                 // Stale at once; asked again when the typing pauses.

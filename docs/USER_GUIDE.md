@@ -142,7 +142,7 @@ Open the entry in the site you translate **from** and save your changes first: S
 
 1. The price is shown right away: all sites under **Into** are ticked (except a site with a review on its way, marked *In review*), and Supertext counts the words and shows the service, the price per site and the expected delivery (*by …*); for several sites, the total. Asking for a price costs nothing.
 2. Untick sites you don't want; the price follows.
-3. Optionally write a **Briefing for the linguist** (up to 2,000 characters): tone, audience, what the text is for. **Without a briefing**, the linguist checks the AI translation (*Verification*). **With one**, they work to it (*Optimisation*), which changes price and delivery time; the price is updated when you stop typing.
+3. Choose the service. **Optimisation** off (the default): the linguist checks the AI translation (*Verification*). **Optimisation** on: write a **Briefing for the linguist** (required, up to 2,000 characters: tone, audience, what the text is for) and they work to it, which changes price and delivery time; the price is updated when you stop typing.
 4. Click **Order**. The button changes to *Confirm paid order: CHF …*: click it again to order. Each site is its own order (*ordered, in review*).
 
 A price is valid for one hour; after that, change the choice or open the entry again for a new one.
