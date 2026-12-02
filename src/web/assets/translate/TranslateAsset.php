@@ -69,6 +69,9 @@ class TranslateAsset extends AssetBundle
         'Supertext translates the saved version of this site with AI and a linguist checks the translation. When the review is delivered, it is written into the site.',
         'Briefing for the linguist',
         'Optimisation',
+        // Dialog of the index action (elements\actions\TranslateWithSupertext).
+        'Off: sites that already have their own text are skipped.',
+        '{count, plural, =1{One item is translated} other{# items are translated}} from {site} with Supertext AI, in the background.',
         'Service',
         'Off: the linguist checks the translation (Verification). On: they work to your briefing: tone, audience, purpose (Optimisation).',
         'Write a briefing for the linguist: Optimisation needs one.',

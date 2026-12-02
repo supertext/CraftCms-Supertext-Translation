@@ -12,6 +12,7 @@
 
 ### Changed
 
+- **Translate many items at once:** the index action *Translate with Supertext* opens a dialog: choose the target sites (instead of always all) and whether to **overwrite existing translations** (instead of always skipping them).
 - **Reviewed translation:** an **Optimisation** checkbox chooses the service; ticking it shows the briefing field, which Optimisation needs. Unticked, it is always Verification (no briefing is sent).
 - Settings: **Supertext API** (*Live*, *Staging*, *Testing*) now applies to the platform API too (`api-platform.supertext.com`, `api-platform.staging.supertext.com`, `api-platform.testing.supertext.com`). The *Professional translation* section is shown only while *Classic API* is on; *Review service address* and the *Translation review* column are greyed out while it is off. The page follows the switch at once, before saving.
 - Settings: **Classic API** is now the first setting, and only the key of the API in use is shown (*API key*, *Supertext API* and *Custom API address* for the Classic API; *Platform API key* for the platform API).

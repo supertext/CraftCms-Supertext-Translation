@@ -42,7 +42,7 @@ apply(): links (helpers/Links) and images (helpers/Images) in the translated HTM
 | `src/controllers/FilesController.php`, `src/api/FileExchange.php` | Export for translation / Import translation (XLIFF 1.2 and HTML files, see *Translation files*) |
 | `src/controllers/PingController.php` | Public `actions/supertext-translation/ping` for the Commando Center |
 | `src/services/Reporting.php` | Commando Center on Craft: site URL, versions, when the reporter runs, its state in the table `supertext_state` |
-| `src/elements/actions/TranslateWithSupertext.php`, `src/jobs/TranslateEntryJob.php` | Bulk translation in the queue (missing sites only) |
+| `src/elements/actions/TranslateWithSupertext.php`, `src/jobs/TranslateEntryJob.php` | Bulk translation in the queue: `getTriggerHtml()` opens a dialog (target sites, overwrite) and submits them as the action settings `targetSiteIds` and `overwrite` (`elementIndex.submitAction()`); one `TranslateEntryJob` per item, into the chosen sites it exists in. AI translation only |
 | `src/console/controllers/TranslateController.php` | `php craft supertext-translation/translate <elementId> [--from=en] [--to=de,fr] [--overwrite]` (an entry, category, global set or asset), `php craft supertext-translation/translate/check` |
 | `src/models/Settings.php`, `src/templates/_settings.twig` | Settings (project config; API key as `$SUPERTEXT_API_KEY`; per site Supertext language, form of address and *Translation review* in `languages`) |
 | `src/records/TranslationRecord.php`, `src/migrations/` | Table `supertext_translations` (last Supertext translation per entry and site) and `supertext_state` (`m261014_000000_supertext_state`: the reporter's state) |
