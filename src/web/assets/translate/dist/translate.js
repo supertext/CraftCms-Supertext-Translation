@@ -359,7 +359,7 @@
                         const list = result.querySelector('.st-order-results');
                         try {
                             const response = (await Craft.sendActionRequest('POST', 'supertext-translation/reviews/place', {
-                                data: { token: quote.token },
+                                data: { token: quote.token, briefing: optimisation.checked ? briefing.value : '' },
                             })).data;
                             list.innerHTML = response.results.map((r) => r.status === 'ordered'
                                 ? `<li class="ok">${esc(r.site)}: ${esc(t('ordered, in review'))}</li>`
@@ -385,12 +385,15 @@
                 clearTimeout(timer);
                 quote();
             });
+            // The price depends on whether there is a briefing, not on its text: asked again only when it
+            // becomes empty or filled; the order sends the final text.
+            let hadBriefing = false;
             briefing.addEventListener('input', () => {
+                const has = briefing.value.trim() !== '';
+                if (has === hadBriefing) return;
+                hadBriefing = has;
                 clearTimeout(timer);
-                // Stale at once; asked again when the typing pauses.
-                result.innerHTML = '<div class="supertext-loading"><span class="spinner"></span></div>';
-                request++;
-                timer = setTimeout(quote, 800);
+                timer = setTimeout(quote, 400);
             });
             panel.querySelectorAll('.st-review-site').forEach((b) => b.addEventListener('change', () => { clearTimeout(timer); quote(); }));
             quote();
@@ -686,11 +689,14 @@
                 if (e.target.checked) $('#st-bulk-briefing').focus();
                 reprice();
             });
-            $('#st-bulk-briefing').addEventListener('input', () => {
+            // As in the box: a new price only when the briefing becomes empty or filled.
+            let hadBriefing = false;
+            $('#st-bulk-briefing').addEventListener('input', (e) => {
+                const has = e.target.value.trim() !== '';
+                if (has === hadBriefing) return;
+                hadBriefing = has;
                 clearTimeout(timer);
-                generation++;
-                submit.disabled = true;
-                timer = setTimeout(reprice, 800);
+                timer = setTimeout(reprice, 400);
             });
             $('.st-bulk-cancel').addEventListener('click', () => modal.hide());
 
@@ -718,7 +724,7 @@
                 let ordered = 0;
                 const failed = [];
                 try {
-                    const response = (await Craft.sendActionRequest('POST', 'supertext-translation/reviews/place', { data: { token: priced.token } })).data;
+                    const response = (await Craft.sendActionRequest('POST', 'supertext-translation/reviews/place', { data: { token: priced.token, briefing: $('#st-bulk-optimisation').checked ? $('#st-bulk-briefing').value : '' } })).data;
                     response.results.forEach((r) => {
                         if (r.status === 'ordered') ordered += r.items ?? 1;
                         else failed.push(`${r.site}: ${r.message ?? r.status}`);
