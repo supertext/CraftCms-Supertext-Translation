@@ -230,7 +230,7 @@ The plugin's box, settings, permission and messages are available in English, Ge
 
 ## Background translation
 
-The index action *Translate with Supertext* (entries, categories, assets; a dialog chooses the target sites and whether to overwrite) translates in Craft's queue, and Supertext's webhook writes delivered reviewed translations through it. Craft runs the queue automatically on control panel requests; on busy or headless setups run a queue worker (`php craft queue/listen`) or a cron job (`php craft queue/run`).
+The index action *Translate with Supertext* (entries, categories, assets; a dialog chooses the target sites and whether to overwrite, or orders reviewed translations for all selected items) translates in Craft's queue, and Supertext's webhook writes delivered reviewed translations through it. Craft runs the queue automatically on control panel requests; on busy or headless setups run a queue worker (`php craft queue/listen`) or a cron job (`php craft queue/run`).
 
 ## Troubleshooting
 

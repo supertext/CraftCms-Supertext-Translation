@@ -75,10 +75,14 @@ class Reviews extends Component
      * Prices the review of the element's texts into each target site.
      *
      * @param list<int> $targetSiteIds
-     * @return array{token: string, currency: string, total: float, wordCount: int, service: string, serviceLabel: string, due: string, sites: list<array{siteId: int, site: string, price: float, due: string}>}
+     * @return array{token: string|null, currency?: string, total?: float, wordCount?: int, service?: string, serviceLabel?: string, due?: string, sites: list<array{siteId: int, site: string, price: float, due: string}>, skipped: list<array{siteId: int, site: string, message: string}>}
      */
-    public function quote(int $elementId, int $sourceSiteId, array $targetSiteIds, string $briefing, User $user): array
+    public function quote(int $elementId, int $sourceSiteId, array $targetSiteIds, string $briefing, User $user, bool $skipUnavailable = false): array
     {
+        // $skipUnavailable (the index action, many items): a site the item isn't in is left out silently; a site
+        // that can't be ordered (not allowed, review on its way, nothing to translate, no language) is listed in
+        // `skipped` instead of failing the whole item.
+        $skipped = [];
         $this->requireReviewPermission($user);
         $translator = Plugin::getInstance()->getTranslator();
         $settings = Plugin::getInstance()->getSettings();
@@ -97,43 +101,56 @@ class Reviews extends Component
             $site = Craft::$app->getSites()->getSiteById($siteId);
             $target = $site ? $translator->elementInSite($elementId, $siteId) : null;
             if (!$site || !$target || $siteId === $sourceSiteId) {
+                if ($skipUnavailable) {
+                    continue;
+                }
                 throw new SupertextException(Craft::t('supertext-translation', 'This content is not available in this site.'));
             }
-            if (!Craft::$app->getElements()->canSave($target, $user)) {
-                throw new SupertextException(Craft::t('supertext-translation', 'You are not allowed to edit this content in this site.'));
-            }
-            if ($this->openReview($elementId, $siteId) !== null) {
-                throw new SupertextException(Craft::t('supertext-translation', '{site}: a reviewed translation is already on its way.', ['site' => $site->getName()]));
-            }
-            $targetCode = $settings->targetCode($site->handle, $site->language);
-            $politeness = $settings->politeness($site->handle);
             try {
-                $file = $translator->exportFile($elementId, $sourceSiteId, [$siteId], FileExchange::FORMAT_HTML, $user);
-            } catch (TranslationFileError) {
-                $file = null; // invalid_job: nothing to translate
+                if (!Craft::$app->getElements()->canSave($target, $user)) {
+                    throw new SupertextException(Craft::t('supertext-translation', 'You are not allowed to edit this content in this site.'));
+                }
+                if ($this->openReview($elementId, $siteId) !== null) {
+                    throw new SupertextException(Craft::t('supertext-translation', '{site}: a reviewed translation is already on its way.', ['site' => $site->getName()]));
+                }
+                $targetCode = $settings->targetCode($site->handle, $site->language);
+                $politeness = $settings->politeness($site->handle);
+                try {
+                    $file = $translator->exportFile($elementId, $sourceSiteId, [$siteId], FileExchange::FORMAT_HTML, $user);
+                } catch (TranslationFileError) {
+                    $file = null; // invalid_job: nothing to translate
+                }
+                if ($file === null) {
+                    throw new SupertextException(Craft::t('supertext-translation', 'Nothing to translate.'));
+                }
+                $quote = $client->quoteReview($file['content'], $file['filename'], $sourceCode, $targetCode, $politeness, $briefing);
+                // One entry: the workspace's billing currency (lower-case code).
+                $prices = $quote->prices;
+                $targets[] = [
+                    'siteId' => $siteId,
+                    'site' => $site->getName(),
+                    'targetCode' => $targetCode,
+                    'politeness' => $politeness,
+                    'document' => $file['content'],
+                    'filename' => $file['filename'],
+                    'currency' => strtoupper((string) array_key_first($prices)),
+                    'price' => (float) (reset($prices) ?: 0.0),
+                    'wordCount' => $quote->wordCount,
+                    'seconds' => $quote->estimatedDurationSeconds,
+                    'serviceLabel' => $quote->serviceLabel,
+                    'briefingApplied' => $quote->briefingApplied,
+                ];
+            } catch (SupertextException $e) {
+                if (!$skipUnavailable) {
+                    throw $e;
+                }
+                $skipped[] = ['siteId' => $siteId, 'site' => $site->getName(), 'message' => $e->getMessage()];
             }
-            if ($file === null) {
-                throw new SupertextException(Craft::t('supertext-translation', 'Nothing to translate.'));
-            }
-            $quote = $client->quoteReview($file['content'], $file['filename'], $sourceCode, $targetCode, $politeness, $briefing);
-            // One entry: the workspace's billing currency (lower-case code).
-            $prices = $quote->prices;
-            $targets[] = [
-                'siteId' => $siteId,
-                'site' => $site->getName(),
-                'targetCode' => $targetCode,
-                'politeness' => $politeness,
-                'document' => $file['content'],
-                'filename' => $file['filename'],
-                'currency' => strtoupper((string) array_key_first($prices)),
-                'price' => (float) (reset($prices) ?: 0.0),
-                'wordCount' => $quote->wordCount,
-                'seconds' => $quote->estimatedDurationSeconds,
-                'serviceLabel' => $quote->serviceLabel,
-                'briefingApplied' => $quote->briefingApplied,
-            ];
         }
         if ($targets === []) {
+            if ($skipUnavailable) {
+                return ['token' => null, 'sites' => [], 'skipped' => $skipped];
+            }
             throw new SupertextException(Craft::t('supertext-translation', 'Choose at least one site.'));
         }
 
@@ -159,7 +176,7 @@ class Reviews extends Component
             'briefingApplied' => $t['briefingApplied'],
         ], $targets);
 
-        return ['token' => $token] + ReviewQuotes::combine($quotes, $now);
+        return ['token' => $token, 'skipped' => $skipped] + ReviewQuotes::combine($quotes, $now);
     }
 
     /**

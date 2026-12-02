@@ -156,11 +156,15 @@ Texts that you change in the source after ordering are still written with the re
 In the list of entries (or categories, or assets), select items, open the **actions menu** (gear icon) and choose **Translate with Supertext**. A dialog opens:
 
 - **Into**: the sites to translate into, all ticked at first. An item is translated only into the ticked sites it exists in.
-- **Overwrite existing translations**: off, sites that already have their own text are skipped; on, they are translated again (with *Save translations as drafts* on, into a draft).
+- **Service** (only with Supertext's platform API and the permission *Order professional translations (paid)*): **Supertext AI** or **Reviewed translation**.
 
-Click **Translate**. Each item is translated from the site the list shows (switch the site at the top of the list to translate from another one), in the background, with Supertext AI. Tip: to translate a whole section, choose a larger page size at the bottom of the list (or *Show all*) and select all items with the checkbox in the header.
+Each item is translated from the site the list shows (switch the site at the top of the list to translate from another one). Tip: to translate a whole section, choose a larger page size at the bottom of the list (or *Show all*) and select all items with the checkbox in the header.
 
-The bulk action is AI translation only; a reviewed or professional translation is ordered per item, in its Supertext box.
+**Supertext AI:** **Overwrite existing translations** off skips sites that already have their own text; on, they are translated again (with *Save translations as drafts* on, into a draft). Click **Translate**: the items are translated in the background.
+
+**Reviewed translation** (paid, up to 50 items at a time): as in the Supertext box, **Optimisation** off is Verification, on needs a **Briefing for the linguist**, the same for all items. The dialog prices the items one after the other (*Pricing 3 of 12 items…*) and shows the number of orders (one per item and site), the **total**, the latest delivery and what isn't included (a site with a review on its way, nothing to translate, …). Click **Order**, then **Confirm paid order** with the total. Each review is written into its site when the linguist is done; the *History* tab lists them.
+
+A professional translation is ordered per item, in its Supertext box.
 
 ![The entry index with an entry selected and the actions menu open](images/05-index-action.png)
 

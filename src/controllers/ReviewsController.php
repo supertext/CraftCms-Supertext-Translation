@@ -22,7 +22,7 @@ use yii\web\Response;
  * Reviewed translation (services\Reviews):
  *
  *   GET  actions/supertext-translation/reviews/info?elementId=   { available, reviews } (Supertext box)
- *   POST actions/supertext-translation/reviews/quote             { elementId, sourceSiteId, targetSiteIds[], optimisation, briefing } → price
+ *   POST actions/supertext-translation/reviews/quote             { elementId, sourceSiteId, targetSiteIds[], optimisation, briefing[, skipUnavailable] } → price
  *   POST actions/supertext-translation/reviews/place             { token } → one order per site
  *   POST actions/supertext-translation/reviews/refresh           { id } → the review's status (and the write-back once delivered)
  *   POST actions/supertext-translation/reviews/webhook           public: Supertext's webhook (Standard Webhooks signature)
@@ -85,6 +85,7 @@ class ReviewsController extends Controller
                 $targets,
                 $briefing,
                 $this->identity(),
+                (bool) $this->request->getBodyParam('skipUnavailable', false),
             );
         } catch (SupertextException $e) {
             return $this->asFailure(Messages::of($e));
