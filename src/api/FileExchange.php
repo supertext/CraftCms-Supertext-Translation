@@ -74,6 +74,44 @@ final class FileExchange
         return ['type' => $m[1], 'entryId' => (int) $m[2], 'sourceSiteId' => (int) $m[3], 'targetSiteId' => (int) $m[4]];
     }
 
+    /**
+     * Reference of a combined review file (several elements, one target site, one Supertext order):
+     * `batch:<uuid>:site-<source>:site-<target>`. *Import translation* doesn't take it (parseReference()).
+     */
+    public static function batchReference(string $batch, int $sourceSiteId, int $targetSiteId): string
+    {
+        if (!preg_match('/^[0-9a-f-]{36}$/', $batch)) {
+            throw new \InvalidArgumentException('A batch is a UUID.');
+        }
+
+        return "batch:$batch:site-$sourceSiteId:site-$targetSiteId";
+    }
+
+    /**
+     * One HTML file with the segments of several elements (keys start with the element id, so they don't
+     * clash), for a combined review order; null when none of them has anything to translate.
+     *
+     * @param list<array{key: string, text: string, html: bool}> $segments
+     * @param array{siteId: int, handle: string, language: string} $target
+     * @return array{content: string, filename: string, contentType: string}|null
+     */
+    public static function exportBatch(string $batch, int $sourceSiteId, string $sourceLanguage, array $target, array $segments): ?array
+    {
+        $fileSegments = [];
+        foreach ($segments as $segment) {
+            if (trim($segment['text']) !== '') {
+                $fileSegments[] = new FileSegment($segment['key'], $segment['text'], $segment['html']);
+            }
+        }
+        if ($fileSegments === []) {
+            return null;
+        }
+        $job = new FileJob(self::PLUGIN, self::batchReference($batch, $sourceSiteId, $target['siteId']), $sourceLanguage, $target['language'], $fileSegments);
+        $name = 'craft-batch-' . preg_replace('/[^A-Za-z0-9_-]+/', '', $target['handle']);
+
+        return ['content' => TranslationFiles::exportHtml($job), 'filename' => $name . '.html', 'contentType' => 'text/html; charset=utf-8'];
+    }
+
     /** A site language as a language tag (`de_CH` → `de-CH`), for sites without a Supertext code. */
     public static function fallbackCode(string $language): string
     {
@@ -161,9 +199,30 @@ final class FileExchange
             return ['error' => self::NOT_FOUND] + $result;
         }
 
-        $result['entryId'] = $reference['entryId'];
-        $result['siteId'] = $reference['targetSiteId'];
-        $opened = $open($reference['entryId'], $reference['sourceSiteId'], $reference['targetSiteId']);
+        return self::importInto($file, $reference['entryId'], $reference['sourceSiteId'], $reference['targetSiteId'], $includeChanged, $open);
+    }
+
+    /**
+     * Imports a file's translations of one element into one site (the element is given, not read from the
+     * file: a combined review file holds several). Only the element's own segments are read from the file.
+     *
+     * @param callable(int, int, int): array<string, mixed> $open as for import()
+     * @return array{entryId: ?int, siteId: ?int, title: string, site: string, language: string, error: ?string, params: array<string, string>, counts: array<string, int>, imported: int}
+     */
+    public static function importInto(TranslationFile $file, int $elementId, int $sourceSiteId, int $targetSiteId, bool $includeChanged, callable $open): array
+    {
+        $result = [
+            'entryId' => $elementId,
+            'siteId' => $targetSiteId,
+            'title' => $file->reference,
+            'site' => $file->targetLanguage,
+            'language' => $file->targetLanguage,
+            'error' => null,
+            'params' => [],
+            'counts' => array_fill_keys([ImportedSegment::OK, ImportedSegment::SOURCE_CHANGED, ImportedSegment::UNTRANSLATED, ImportedSegment::INVALID_MARKUP, ImportedSegment::MISSING], 0),
+            'imported' => 0,
+        ];
+        $opened = $open($elementId, $sourceSiteId, $targetSiteId);
         $result['title'] = (string) ($opened['title'] ?? $result['title']);
         $result['site'] = (string) ($opened['site'] ?? $result['site']);
         if (isset($opened['error'])) {

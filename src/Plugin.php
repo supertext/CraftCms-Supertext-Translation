@@ -70,7 +70,7 @@ class Plugin extends BasePlugin
     /** Ordering professional translations costs money: a permission of its own. */
     public const PERMISSION_ORDER = 'supertext-translation:order';
 
-    public string $schemaVersion = '1.7.0';
+    public string $schemaVersion = '1.8.0';
     public bool $hasCpSettings = true;
 
     /** Admins see the settings read-only where admin changes are off (getSettingsResponse is overridden). */

@@ -80,6 +80,40 @@ final class FileExchangeTest extends TestCase
         self::assertNull(FileExchange::export(5, 1, 'en', [self::FR], [['key' => '5.title', 'text' => '  ', 'html' => false]], FileExchange::FORMAT_XLIFF));
     }
 
+    public function testCombinedReviewFileHoldsSeveralElementsAndEachImportTakesOnlyItsOwnTexts(): void
+    {
+        $batch = '0b9c1f6e-1d2a-4f2e-9a43-7d1c2b3a4e5f';
+        $other = [['key' => '12.title', 'text' => 'Gift boxes', 'html' => false], ['key' => '12.body', 'text' => '<p>For <i>every</i> day.</p>', 'html' => true]];
+        $file = FileExchange::exportBatch($batch, 1, 'en', self::FR, [...self::SEGMENTS, ...$other]);
+        self::assertSame('craft-batch-fr.html', $file['filename']);
+        self::assertSame('batch:' . $batch . ':site-1:site-3', FileExchange::batchReference($batch, 1, 3));
+        self::assertNull(FileExchange::parseReference(FileExchange::batchReference($batch, 1, 3)), '*Import translation* does not take a combined file');
+
+        $translated = str_replace(['Swiss chocolate', 'Gift boxes', 'every'], ['Chocolat suisse', 'Coffrets cadeaux', 'chaque'], $file['content']);
+        $read = FileExchange::read($translated)[0];
+        self::assertSame(FileExchange::batchReference($batch, 1, 3), $read->reference);
+
+        $first = new Opened(self::SEGMENTS);
+        $result = FileExchange::importInto($read, 5, 1, 3, true, $first->open(...));
+        self::assertNull($result['error']);
+        self::assertSame([5, 1, 3], $first->args);
+        self::assertSame('Chocolat suisse', $first->written['5.title']);
+        self::assertArrayNotHasKey('12.title', $first->written);
+
+        $second = new Opened($other);
+        $result = FileExchange::importInto($read, 12, 1, 3, true, $second->open(...));
+        self::assertSame([12, 1, 3], $second->args);
+        self::assertSame(['12.title' => 'Coffrets cadeaux', '12.body' => '<p>For <i>chaque</i> day.</p>'], $second->written);
+        self::assertSame(2, $result['imported']);
+    }
+
+    public function testCombinedFileNeedsAUuidAndText(): void
+    {
+        self::assertNull(FileExchange::exportBatch('0b9c1f6e-1d2a-4f2e-9a43-7d1c2b3a4e5f', 1, 'en', self::FR, [['key' => '5.title', 'text' => ' ', 'html' => false]]));
+        $this->expectException(\InvalidArgumentException::class);
+        FileExchange::batchReference('../x', 1, 3);
+    }
+
     public function testImportWritesOkTexts(): void
     {
         $html = FileExchange::export(5, 1, 'en', [self::FR], self::SEGMENTS, FileExchange::FORMAT_HTML)['content'];

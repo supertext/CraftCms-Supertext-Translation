@@ -42,7 +42,7 @@ apply(): links (helpers/Links) and images (helpers/Images) in the translated HTM
 | `src/controllers/FilesController.php`, `src/api/FileExchange.php` | Export for translation / Import translation (XLIFF 1.2 and HTML files, see *Translation files*) |
 | `src/controllers/PingController.php` | Public `actions/supertext-translation/ping` for the Commando Center |
 | `src/services/Reporting.php` | Commando Center on Craft: site URL, versions, when the reporter runs, its state in the table `supertext_state` |
-| `src/elements/actions/TranslateWithSupertext.php`, `src/jobs/TranslateEntryJob.php` | Bulk translation: `getTriggerHtml()` loads `TranslateAsset` and opens `window.SupertextBulk` (in `translate.js`). Supertext AI: submitted as the action settings `targetSiteIds` and `overwrite` (`elementIndex.submitAction()`), one `TranslateEntryJob` per item, into the chosen sites it exists in. Reviewed translation: the dialog calls `reviews/quote` per item with `skipUnavailable` (sites the item isn't in are left out, sites that can't be ordered are listed in `skipped`) and, after the confirmation, `reviews/place` per token; at most 50 items |
+| `src/elements/actions/TranslateWithSupertext.php`, `src/jobs/TranslateEntryJob.php` | Bulk translation: `getTriggerHtml()` loads `TranslateAsset` and opens `window.SupertextBulk` (in `translate.js`). Supertext AI: submitted as the action settings `targetSiteIds` and `overwrite` (`elementIndex.submitAction()`), one `TranslateEntryJob` per item, into the chosen sites it exists in. Reviewed translation: one combined order per target site (see *Reviewed translation* → *Combined orders*), `reviews/quote-batch` and, after the confirmation, `reviews/place`; at most 50 items |
 | `src/console/controllers/TranslateController.php` | `php craft supertext-translation/translate <elementId> [--from=en] [--to=de,fr] [--overwrite]` (an entry, category, global set or asset), `php craft supertext-translation/translate/check` |
 | `src/models/Settings.php`, `src/templates/_settings.twig` | Settings (project config; API key as `$SUPERTEXT_API_KEY`; per site Supertext language, form of address and *Translation review* in `languages`) |
 | `src/records/TranslationRecord.php`, `src/migrations/` | Table `supertext_translations` (last Supertext translation per entry and site) and `supertext_state` (`m261014_000000_supertext_state`: the reporter's state) |
@@ -221,6 +221,17 @@ Decisions:
 - **Not (yet):** cancelling, bulk ordering from the index, reviews in the live E2E run (paid).
 
 Unit tests: `tests/unit/ReviewsTest.php` (the client calls with a fake transport, the combined quote).
+
+### Combined orders (index action)
+
+Supertext charges a minimum per order, and `translate/fused/file` takes one file and one target language, so the index action sends **one file per target site with the texts of all selected elements** (`Reviews::quoteBatch()`, `reviews/quote-batch`, at most `Reviews::MAX_BATCH_ITEMS` = 50):
+
+- The file is `FileExchange::exportBatch()`: one HTML job with the segments of every element that can be ordered in that site. Segment keys start with the element id (`<id>.<field>…`), so they don't clash; the reference is `batch:<uuid>:site-<source>:site-<target>` (`FileExchange::batchReference()`), which *Import translation* refuses (`parseReference()` returns null).
+- An element that isn't in a target site is left out of it; one that can't be ordered there (no permission, a review on its way, nothing to translate) comes back in `skipped`. The quote is cached like a single one, with `batch`; `reviews/place` sees `batch` and calls `placeBatch()`.
+- One `supertext_reviews` row per element and site, sharing the order's `translationId` and the column `batch` (migration `m261203_000000_review_batches`). The price and the words are on the site's first row; the *History* tab shows *One order with N items*.
+- `check()` of any row checks the order once for all its rows (`orderRows()`); a delivered file is written by `writeBackBatch()` through `Translator::importBatch()`: the file must carry the expected batch reference, and each element gets only its own segments (`FileExchange::importInto()`: the SDK's `importTranslations()` reads the keys of the given element and ignores the rest).
+- A failed order fails all its rows; there is no partial write of a language.
+- `reviews/quote` still takes `skipUnavailable` (lenient per-element quote); the plugin's UI doesn't use it.
 
 ## Supertext SDK
 

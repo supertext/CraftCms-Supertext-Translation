@@ -22,7 +22,8 @@ use craft\db\ActiveRecord;
  * @property int $sourceSiteId
  * @property int $targetSiteId
  * @property int|null $userId
- * @property string|null $translationId Supertext's id of the order (a UUID)
+ * @property string|null $translationId Supertext's id of the order (a UUID); shared by the rows of a combined order
+ * @property string|null $batch UUID of a combined order (index action: several elements, one order per target site); null for one element
  * @property string $title
  * @property string $service verification or optimisation (with a briefing)
  * @property string $serviceLabel Supertext's name of the service, for display

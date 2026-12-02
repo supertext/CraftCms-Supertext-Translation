@@ -39,7 +39,7 @@
                     <td>{% if row.editUrl %}<a href="{{ row.editUrl }}">{{ row.title }}</a>{% else %}{{ row.title }}{% endif %}</td>
                     <td>{{ row.site }}</td>
                     <td>{{ row.type }}<div class="light smalltext">{{ row.delivery }}{% if row.due %} · {{ 'Due {date}'|t('supertext-translation', { date: row.due|date('short') }) }}{% endif %}</div></td>
-                    <td>{% if row.price is not null %}{{ row.currency }} {{ row.price }}{% endif %}<div class="light smalltext">{{ '{count} words'|t('supertext-translation', { count: row.wordCount ?? 0 }) }}</div></td>
+                    <td>{% if row.price is not null %}{{ row.currency }} {{ row.price }}<div class="light smalltext">{{ '{count} words'|t('supertext-translation', { count: row.wordCount ?? 0 }) }}</div>{% endif %}{% if row.batch %}<div class="light smalltext">{{ 'One order with {count} items'|t('supertext-translation', { count: row.batchItems }) }}</div>{% endif %}</td>
                     <td>
                         {% if row.written %}
                             <span class="status-label green"><span class="status green"></span><span class="status-label-text">{{ 'Written into the site'|t('supertext-translation') }}</span></span>
