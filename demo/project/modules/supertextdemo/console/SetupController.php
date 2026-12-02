@@ -577,7 +577,6 @@ class SetupController extends Controller
         $plugins->savePluginSettings($plugin, [
             'apiKey' => '$SUPERTEXT_API_KEY',
             'apiKeyV2' => '$SUPERTEXT_API_KEY_V2',
-            'apiKeyV2Staging' => '$SUPERTEXT_API_KEY_V2_STAGING',
             'apiUrl' => '$SUPERTEXT_API_URL',
             'environment' => 'live',
             // SUPERTEXT_CLASSIC_API=0: Supertext's platform API (API v2, key from SUPERTEXT_API_KEY_V2, else SUPERTEXT_API_KEY).
