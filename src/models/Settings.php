@@ -44,12 +44,6 @@ class Settings extends Model
      */
     public string $apiKeyV2 = '$SUPERTEXT_API_KEY_V2';
 
-    /**
-     * Platform API key for Supertext's staging environment (*Supertext API* = Staging, *Classic API* off), or an
-     * environment variable reference. Empty or an unset variable: the platform API key above.
-     */
-    public string $apiKeyV2Staging = '$SUPERTEXT_API_KEY_V2_STAGING';
-
     /** Custom API base URL (overrides the environment), may be an env var reference. */
     public string $apiUrl = '';
 
@@ -130,13 +124,16 @@ class Settings extends Model
         return SupertextClient::normalizeKey(\is_string($value) ? $value : '');
     }
 
-    /** The platform API key (the staging one with *Supertext API* = Staging, if set), '' when there is none. */
+    /** The platform API key (for Staging or Testing the `_STAGING` / `_TESTING` variable, if set), '' when there is none. */
     public function getApiKeyV2(): string
     {
-        if ($this->environment === 'staging') {
-            $staging = self::keyFrom($this->apiKeyV2Staging);
-            if ($staging !== '') {
-                return $staging;
+        // Staging and testing have their own workspace keys: with an environment variable reference
+        // (`$SUPERTEXT_API_KEY_V2`), the same name with `_STAGING` / `_TESTING` is read first.
+        $reference = trim($this->apiKeyV2);
+        if ($this->environment !== 'live' && preg_match('/^\$[A-Za-z_][A-Za-z0-9_]*$/', $reference)) {
+            $key = self::keyFrom($reference . '_' . strtoupper($this->environment));
+            if ($key !== '') {
+                return $key;
             }
         }
 
@@ -316,7 +313,7 @@ class Settings extends Model
             [['saveMode'], 'in', 'range' => [self::SAVE_DRAFT, self::SAVE_DIRECT]],
             [['translateSlugs'], 'in', 'range' => Slugs::MODES],
             [['timeout'], 'integer', 'min' => 10, 'max' => 1800],
-            [['apiKey', 'apiKeyV2', 'apiKeyV2Staging', 'apiUrl', 'reviewUrl', 'orderEmail', 'orderApiKey'], 'string'],
+            [['apiKey', 'apiKeyV2', 'apiUrl', 'reviewUrl', 'orderEmail', 'orderApiKey'], 'string'],
             [['serviceId'], 'integer', 'min' => 1],
             [['versionReports', 'saveAsDrafts', 'translateLinks', 'classicApi'], 'boolean'],
             [['languages'], 'validateLanguages'],
