@@ -258,8 +258,6 @@ return [
     // Reviewed translation (AI translation checked by a linguist, platform API)
     'Order reviewed translation' => 'Ordinare una traduzione revisionata',
     'Supertext translates the saved version of this site with AI and a linguist checks the translation. When the review is delivered, it is written into the site.' => 'Supertext traduce con l’IA la versione salvata di questo sito e un linguista controlla la traduzione. Quando la revisione è consegnata, viene scritta nel sito.',
-    'Briefing for the linguist (optional)' => 'Briefing per il linguista (facoltativo)',
-    'Without a briefing, the linguist checks the translation (Verification). With one, they work to it: tone, audience, purpose (Optimisation).' => 'Senza briefing, il linguista controlla la traduzione (Verifica). Con un briefing, vi si attiene: tono, pubblico, scopo (Ottimizzazione).',
     '{site}: {price}, by {date}' => '{site}: {price}, entro il {date}',
     'Total: {price}' => 'Totale: {price}',
     'ordered, in review' => 'ordinata, in revisione',
@@ -282,4 +280,7 @@ return [
     'Live' => 'Live',
     'For the Classic API and the platform API alike. Only change it when Supertext asks you to.' => 'Sia per l’API classica sia per l’API di piattaforma. Lo modifichi solo se Supertext glielo chiede.',
     'Translation review works with the Classic API only.' => 'La revisione delle traduzioni funziona solo con l’API classica.',
+    'Briefing for the linguist' => 'Briefing per il linguista',
+    'Off: the linguist checks the translation (Verification). On: they work to your briefing: tone, audience, purpose (Optimisation).' => 'Disattivato: il linguista controlla la traduzione (Verifica). Attivato: lavora secondo il Suo briefing: tono, pubblico, scopo (Ottimizzazione).',
+    'Write a briefing for the linguist: Optimisation needs one.' => 'Scriva un briefing per il linguista: l’Ottimizzazione ne richiede uno.',
 ];
