@@ -160,6 +160,27 @@ class ReviewsController extends Controller
         return $this->asSuccess(Craft::t('supertext-translation', 'Status updated.'), ['review' => Reviews::row($record)]);
     }
 
+    /** Downloads a delivered review again and writes it into the site (all items of a combined order). */
+    public function actionRewrite(): Response
+    {
+        $this->requirePostRequest();
+        $record = ReviewRecord::findOne(['id' => (int) $this->request->getRequiredBodyParam('id')]);
+        if (!$record) {
+            return $this->asFailure(Craft::t('supertext-translation', 'This order was not found.'));
+        }
+
+        try {
+            Plugin::getInstance()->getReviews()->rewrite($record);
+        } catch (SupertextException $e) {
+            return $this->asFailure(Messages::of($e));
+        }
+        if ($record->dateWritten === null) {
+            return $this->asFailure($record->error ?? Craft::t('supertext-translation', 'The reviewed translation is not available yet.'));
+        }
+
+        return $this->asSuccess(Craft::t('supertext-translation', 'Written into the site again.'), ['review' => Reviews::row($record)]);
+    }
+
     private function identity(): \craft\elements\User
     {
         $user = Craft::$app->getUser()->getIdentity();

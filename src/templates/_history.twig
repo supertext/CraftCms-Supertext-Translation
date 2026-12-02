@@ -90,7 +90,7 @@
                     <td>{% if row.editUrl %}<a href="{{ row.editUrl }}">{{ row.title }}</a>{% else %}{{ row.title }}{% endif %}</td>
                     <td>{{ row.site }}</td>
                     <td>{{ row.serviceLabel ?: (row.service == 'optimisation' ? 'Optimisation'|t('supertext-translation') : 'Verification'|t('supertext-translation')) }}{% if row.due %}<div class="light smalltext">{{ 'Due {date}'|t('supertext-translation', { date: row.due|date('short') }) }}</div>{% endif %}{% if row.briefing %}<div class="light smalltext" title="{{ row.briefing }}">{{ 'With briefing'|t('supertext-translation') }}</div>{% endif %}</td>
-                    <td>{% if row.price is not null %}{{ row.currency }} {{ row.price }}{% endif %}<div class="light smalltext">{{ '{count} words'|t('supertext-translation', { count: row.wordCount ?? 0 }) }}</div></td>
+                    <td>{% if row.price is not null %}{{ row.currency }} {{ row.price }}{% if row.wordCount %}<div class="light smalltext">{{ '{count} words'|t('supertext-translation', { count: row.wordCount }) }}</div>{% endif %}{% endif %}{% if row.batchItems > 1 %}<div class="light smalltext">{{ 'One order with {count} items'|t('supertext-translation', { count: row.batchItems }) }}</div>{% endif %}</td>
                     <td>
                         {% if row.written %}
                             <span class="status-label green"><span class="status green"></span><span class="status-label-text">{{ 'Written into the site'|t('supertext-translation') }}</span></span>
@@ -112,6 +112,15 @@
                                 {{ redirectInput(redirect) }}
                                 {{ hiddenInput('id', row.id) }}
                                 <button type="submit" class="btn small">{{ 'Update status'|t('supertext-translation') }}</button>
+                            </form>
+                        {% endif %}
+                        {% if row.translationId and row.written %}
+                            <form method="post" accept-charset="UTF-8">
+                                {{ actionInput('supertext-translation/reviews/rewrite') }}
+                                {{ csrfInput() }}
+                                {{ redirectInput(redirect) }}
+                                {{ hiddenInput('id', row.id) }}
+                                <button type="submit" class="btn small" title="{{ 'Downloads the reviewed translation again and writes it into the site, overwriting the texts there.'|t('supertext-translation') }}">{{ 'Write again'|t('supertext-translation') }}</button>
                             </form>
                         {% endif %}
                     </td>

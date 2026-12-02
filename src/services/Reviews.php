@@ -25,6 +25,7 @@ use supertext\crafttranslation\helpers\Messages;
 use supertext\crafttranslation\jobs\CheckReviewsJob;
 use supertext\crafttranslation\Plugin;
 use supertext\crafttranslation\records\ReviewRecord;
+use supertext\crafttranslation\sdk\Files\ImportedSegment;
 use supertext\crafttranslation\sdk\Files\TranslationFileError;
 use supertext\crafttranslation\sdk\V2\Webhooks;
 use yii\base\Component;
@@ -619,6 +620,42 @@ class Reviews extends Component
     }
 
     /**
+     * Writes a delivered review into the site again (for example after a fix in the import): downloads it
+     * again and writes every item of its order, overwriting the texts there. Nothing changes until it's delivered.
+     */
+    public function rewrite(ReviewRecord $record): void
+    {
+        if ($record->translationId === null || $record->status === self::STATUS_FAILED) {
+            return;
+        }
+        /** @var list<ReviewRecord> $rows */
+        $rows = ReviewRecord::find()->where(['translationId' => $record->translationId])->andWhere($record->batch !== null ? ['batch' => $record->batch] : ['id' => $record->id])->all();
+        foreach ($rows as $row) {
+            if ((int) $row->id === (int) $record->id) {
+                $row = $record;
+            }
+            $row->dateWritten = null;
+            $row->save(false);
+        }
+        $this->check($record);
+        $record->refresh();
+    }
+
+    /**
+     * What an import left out of the site, for the History tab; null when every text was written.
+     *
+     * @param array<string, int> $counts
+     */
+    public static function leftOut(array $counts): ?string
+    {
+        $count = (int) ($counts[ImportedSegment::INVALID_MARKUP] ?? 0) + (int) ($counts[ImportedSegment::MISSING] ?? 0) + (int) ($counts[ImportedSegment::UNTRANSLATED] ?? 0);
+
+        return $count > 0
+            ? Craft::t('supertext-translation', '{count, plural, =1{One text was} other{# texts were}} not written: missing in the delivered file, or with links or formatting that don’t match the current text.', ['count' => $count])
+            : null;
+    }
+
+    /**
      * The rows of a combined order that aren't written yet (all elements of one target site).
      *
      * @return list<ReviewRecord>
@@ -659,6 +696,8 @@ class Reviews extends Component
             $rowErrors = $errors;
             if ($result !== null && $result['error'] !== null) {
                 $rowErrors[] = (string) ($result['message'] ?? $result['error']);
+            } elseif ($result !== null && ($note = self::leftOut($result['counts'])) !== null) {
+                $rowErrors[] = $note;
             } elseif ($result === null && $errors === []) {
                 $rowErrors[] = Craft::t('supertext-translation', 'This content was not found.');
             }
@@ -697,6 +736,9 @@ class Reviews extends Component
                     $errors[] = (string) ($result['message'] ?? $result['error']);
                 } elseif ((int) $result['entryId'] === (int) $record->elementId && (int) $result['siteId'] === (int) $record->targetSiteId) {
                     $imported += (int) $result['imported'];
+                    if (($note = self::leftOut($result['counts'])) !== null) {
+                        $errors[] = $note;
+                    }
                 }
             }
         } catch (\Throwable $e) {

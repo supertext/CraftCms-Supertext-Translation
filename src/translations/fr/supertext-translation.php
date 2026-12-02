@@ -298,4 +298,9 @@ return [
     '{count, plural, =1{One order} other{# orders}}: one per language, with all items.' => '{count, plural, =1{Une commande} other{# commandes}} : une par langue, avec tous les éléments.',
     'Ordering…' => 'Commande en cours…',
     'One order with {count} items' => 'Une commande avec {count} éléments',
+    'Write again' => 'Réécrire',
+    'Downloads the reviewed translation again and writes it into the site, overwriting the texts there.' => 'Télécharge à nouveau la traduction révisée et l’écrit dans le site, en remplaçant les textes existants.',
+    'Written into the site again.' => 'Écrite à nouveau dans le site.',
+    'The reviewed translation is not available yet.' => 'La traduction révisée n’est pas encore disponible.',
+    '{count, plural, =1{One text was} other{# texts were}} not written: missing in the delivered file, or with links or formatting that don’t match the current text.' => '{count, plural, =1{Un texte n’a pas été écrit} other{# textes n’ont pas été écrits}} : ils manquent dans le fichier livré, ou leurs liens ou leur mise en forme ne correspondent pas au texte actuel.',
 ];

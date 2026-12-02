@@ -231,6 +231,8 @@ Supertext charges a minimum per order, and `translate/fused/file` takes one file
 - An element that isn't in a target site is left out of it; one that can't be ordered there (no permission, a review on its way, nothing to translate) comes back in `skipped`. The quote is cached like a single one, with `batch`; `reviews/place` sees `batch` and calls `placeBatch()`.
 - One `supertext_reviews` row per element and site, sharing the order's `translationId` and the column `batch` (migration `m261203_000000_review_batches`). The price and the words are on the site's first row; the *History* tab shows *One order with N items*.
 - `check()` of any row checks the order once for all its rows (`orderRows()`); a delivered file is written by `writeBackBatch()` through `Translator::importBatch()`: the file must carry the expected batch reference, and each element gets only its own segments (`FileExchange::importInto()`: the SDK's `importTranslations()` reads the keys of the given element and ignores the rest).
+- Texts the import leaves out (`invalid_markup`, `missing`, `untranslated` in the import's `counts`) are counted in the row's `error` by `Reviews::leftOut()`, so a partly written page is visible on the History tab. Links and images keep Craft's reference tags (`{entry:2@1:url||…}`), which aren't URLs: the SDK (0.8.2+) accepts a URL attribute that is exactly as in the source.
+- `reviews/rewrite` (*Write again* on the History tab, `Reviews::rewrite()`): clears `dateWritten` on every row of the order, then runs `check()`, which downloads the file again and writes it.
 - A failed order fails all its rows; there is no partial write of a language.
 - `reviews/quote` still takes `skipUnavailable` (lenient per-element quote); the plugin's UI doesn't use it.
 
