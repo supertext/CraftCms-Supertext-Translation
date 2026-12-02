@@ -4,7 +4,7 @@ For administrators who install and set up the plugin. Editors find their part in
 
 ## Requirements
 
-- Craft CMS 5 (any edition; giving editors their own permissions needs user groups, i.e. Craft Team or Pro), PHP 8.2 or later
+- Craft CMS 5 (any edition; giving editors their own permissions needs user groups, i.e. Craft Team or Pro), PHP 8.2 or later (tested on 8.2 to 8.6)
 - A multi-site setup: one site per language, e.g. *English* (`en-US`), *Deutsch* (`de-CH`), *Français* (`fr-CH`)
 - Sections whose entries exist in those sites (*Propagation method* other than "Only save entries to the site they were created in"); the same for category groups and volumes (assets) you want to translate
 - A Supertext account with an API key (see [API key](#api-key))
