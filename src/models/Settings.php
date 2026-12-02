@@ -44,6 +44,12 @@ class Settings extends Model
      */
     public string $apiKeyV2 = '$SUPERTEXT_API_KEY_V2';
 
+    /**
+     * Platform API key for Supertext's staging environment (*Supertext API* = Staging, *Classic API* off), or an
+     * environment variable reference. Empty or an unset variable: the platform API key above.
+     */
+    public string $apiKeyV2Staging = '$SUPERTEXT_API_KEY_V2_STAGING';
+
     /** Custom API base URL (overrides the environment), may be an env var reference. */
     public string $apiUrl = '';
 
@@ -124,10 +130,23 @@ class Settings extends Model
         return SupertextClient::normalizeKey(\is_string($value) ? $value : '');
     }
 
-    /** The platform API key, '' when empty or an unset environment variable. */
+    /** The platform API key (the staging one with *Supertext API* = Staging, if set), '' when there is none. */
     public function getApiKeyV2(): string
     {
-        $value = App::parseEnv($this->apiKeyV2);
+        if ($this->environment === 'staging') {
+            $staging = self::keyFrom($this->apiKeyV2Staging);
+            if ($staging !== '') {
+                return $staging;
+            }
+        }
+
+        return self::keyFrom($this->apiKeyV2);
+    }
+
+    /** A key setting's value: '' when empty or an unset environment variable. */
+    private static function keyFrom(string $setting): string
+    {
+        $value = App::parseEnv($setting);
 
         return \is_string($value) && !str_starts_with(trim($value), '$') ? SupertextClient::normalizeKey($value) : '';
     }
@@ -297,7 +316,7 @@ class Settings extends Model
             [['saveMode'], 'in', 'range' => [self::SAVE_DRAFT, self::SAVE_DIRECT]],
             [['translateSlugs'], 'in', 'range' => Slugs::MODES],
             [['timeout'], 'integer', 'min' => 10, 'max' => 1800],
-            [['apiKey', 'apiKeyV2', 'apiUrl', 'reviewUrl', 'orderEmail', 'orderApiKey'], 'string'],
+            [['apiKey', 'apiKeyV2', 'apiKeyV2Staging', 'apiUrl', 'reviewUrl', 'orderEmail', 'orderApiKey'], 'string'],
             [['serviceId'], 'integer', 'min' => 1],
             [['versionReports', 'saveAsDrafts', 'translateLinks', 'classicApi'], 'boolean'],
             [['languages'], 'validateLanguages'],

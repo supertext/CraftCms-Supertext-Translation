@@ -298,4 +298,6 @@ return [
     '{count, plural, =1{One order} other{# orders}}: one per language, with all items.' => '{count, plural, =1{Un ordine} other{# ordini}}: uno per lingua, con tutti gli elementi.',
     'Ordering…' => 'Ordine in corso…',
     'One order with {count} items' => 'Un ordine con {count} elementi',
+    'Platform API key for staging' => 'Chiave dell’API di piattaforma per lo staging',
+    'Used instead while Supertext API is set to Staging. Use an environment variable such as `$SUPERTEXT_API_KEY_V2_STAGING`. If it is empty, the platform API key above is used.' => 'Usata al suo posto finché «Supertext API» è impostato su Staging. Usi una variabile d’ambiente come `$SUPERTEXT_API_KEY_V2_STAGING`. Se il campo è vuoto, viene usata la chiave dell’API di piattaforma qui sopra.',
 ];

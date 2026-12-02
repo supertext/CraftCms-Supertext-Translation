@@ -349,6 +349,7 @@ The public demo is a container built from `demo/Dockerfile`: PHP 8.5 with Apache
 | `DEMO_EDITOR_EMAIL`, `DEMO_EDITOR_PASSWORD` | Editor for automated tests and screenshots: member of **Editors** (control panel, every site, articles and pages incl. other authors' entries, the category group, the global set, the volume, *Translate content with Supertext*). Craft has no built-in editor role, so the demo creates this group. |
 | `SUPERTEXT_API_KEY` | Supertext key (the plugin setting references it) |
 | `SUPERTEXT_API_KEY_V2` | Optional: platform API workspace key (`st_live_…`), used while *Classic API* is off (the plugin's *Platform API key* references it) |
+| `SUPERTEXT_API_KEY_V2_STAGING` | Optional: platform API workspace key for Supertext's staging environment, used while *Classic API* is off and *Supertext API* is *Staging* (*Platform API key for staging*; `Settings::getApiKeyV2()` falls back to `SUPERTEXT_API_KEY_V2`) |
 | `SUPERTEXT_API_URL` | Optional, e.g. a stand-in API (to try the review service, switch on *Translation review* for a site instead) |
 | `SUPERTEXT_CLASSIC_API` | Optional; `0` turns *Classic API* off in the demo's plugin settings on the first setup (the key then comes from `SUPERTEXT_API_KEY_V2`, else `SUPERTEXT_API_KEY`) |
 | `SUPERTEXT_API_V2_URL` | Optional: the platform API's address (stand-ins only) |

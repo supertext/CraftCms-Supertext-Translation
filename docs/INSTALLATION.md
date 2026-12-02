@@ -52,6 +52,8 @@ The **API key** field in the plugin settings links to both pages.
    SUPERTEXT_API_KEY="your-key"
    # optional, for the platform API (Classic API off):
    SUPERTEXT_API_KEY_V2="st_live_…"
+   # optional, the platform API key for Supertext's staging environment:
+   SUPERTEXT_API_KEY_V2_STAGING="…"
    ```
 
    You can paste it with or without the `Supertext-Auth-Key ` (or `Bearer `) prefix that Supertext shows. The plugin sends it as `Authorization: Supertext-Auth-Key <key>` (Classic API) or `Authorization: Bearer <key>` (platform API).
@@ -186,6 +188,7 @@ All settings are in *Settings → Plugins → Supertext Translation* and stored 
 | API key | `$SUPERTEXT_API_KEY` | The key or an environment variable reference. Without it the Supertext box has no *Translate* (AI translation); with neither it nor the order credentials, it shows *Export for translation* and *Import translation* instead. The settings page says this at the top. |
 | Classic API | On | On: Supertext's classic API (API v1) with a key from supertext.com → Integrations → API. Off: Supertext's new platform API (`https://api-platform.supertext.com/v1/`) with a workspace key (`st_live_…`); it doesn't keep links and lists as reliably yet, and *Translation review* needs the Classic API. *Supertext API* picks the environment for both. `SUPERTEXT_API_V2_URL` on the server overrides the platform API's address (stand-ins only). |
 | Platform API key | `$SUPERTEXT_API_KEY_V2` | The workspace key (`st_live_…`) or an environment variable reference, used while *Classic API* is off. Empty or an unset variable: *API key* is used for the platform API too. |
+| Platform API key for staging | `$SUPERTEXT_API_KEY_V2_STAGING` | Used instead of *Platform API key* while *Supertext API* is *Staging* (and *Classic API* off): Supertext's staging environment has its own workspace keys. Empty or an unset variable: *Platform API key*. |
 | Supertext API | Live | *Live*, *Staging* or *Testing*, for both APIs: Classic API `https://api.supertext.com/v1/`, `https://api.staging.supertext.com/v1/`, `https://api.testing.supertext.com/v1/`; platform API `https://api-platform.supertext.com/v1/`, `https://api-platform.staging.supertext.com/v1/`, `https://api-platform.testing.supertext.com/v1/`. |
 | Custom API address | – | Classic API only (shown while it is on). A different base URL (proxy, test server); may be an environment variable such as `$SUPERTEXT_API_URL`. Overrides *Supertext API*. For [Translation review](#translation-review) use the sites' switch instead. |
 | Review service address | Supertext's review service | Address of the review service for sites with *Translation review* on; may be an environment variable reference. Empty turns review off for every site. `SUPERTEXT_REVIEW_URL` on the server wins. Only change it when Supertext gives you another address. Classic API only: greyed out while it is off, like the *Translation review* column. |
