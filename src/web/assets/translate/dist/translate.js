@@ -573,8 +573,9 @@
             }).filter((item) => item.id);
             const form = document.createElement('form');
             form.className = 'modal fitted supertext-bulk';
+            form.style.maxHeight = 'calc(100vh - 40px)';
             form.innerHTML = `
-                <div class="body">
+                <div class="body" style="overflow-y: auto; max-height: calc(100vh - 120px);">
                     <h2>${esc(t('Translate with Supertext'))}</h2>
                     <p>${esc(t('{count, plural, =1{One item} other{# items}} from {site}.', { count: items.length, site: source ? source.name : '' }))}</p>
                     <p class="st-label"><strong>${esc(t('Into'))}</strong></p>
@@ -605,7 +606,10 @@
                 </div></div>`;
             document.body.appendChild(form);
             const $ = (selector) => form.querySelector(selector);
-            const modal = new Garnish.Modal(form, { onHide: () => { busy = false; modal.destroy(); form.remove(); } });
+            const resize = new MutationObserver(() => modal.updateSizeAndPosition());
+            const modal = new Garnish.Modal(form, { onHide: () => { busy = false; resize.disconnect(); modal.destroy(); form.remove(); } });
+            // Garnish fixes the height when the dialog opens; the price and the options come later.
+            resize.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
             const submit = $('.footer .submit');
             const errorLine = $('.body .error');
             const price = $('.st-bulk-price');
