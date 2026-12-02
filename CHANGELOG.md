@@ -13,6 +13,7 @@
 
 ### Changed
 
+- **Platform API key for staging:** a second platform key setting, `$SUPERTEXT_API_KEY_V2_STAGING` by default, used while *Classic API* is off and *Supertext API* is *Staging*; without it, the platform API key is used as before.
 - **Reviewed translation for many items:** the index action's dialog offers *Supertext AI* or *Reviewed translation* (platform API, permission to order). For a reviewed translation it sends all selected items (up to 50) as **one order per language**, so Supertext's minimum per order applies once per language instead of once per item, shows each language's price and the total and what isn't included, and orders after a confirmation click. *Order*: migration `m261203_000000_review_batches` (column `batch`).
 - **Translate many items at once:** the index action *Translate with Supertext* opens a dialog: choose the target sites (instead of always all) and whether to **overwrite existing translations** (instead of always skipping them).
 - **Reviewed translation:** an **Optimisation** checkbox chooses the service; ticking it shows the briefing field, which Optimisation needs. Unticked, it is always Verification (no briefing is sent).
