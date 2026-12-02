@@ -75,7 +75,7 @@ class Reviews extends Component
      * Prices the review of the element's texts into each target site.
      *
      * @param list<int> $targetSiteIds
-     * @return array{token: string, currency: string, total: float, wordCount: int, service: string, serviceLabel: string, due: string, sites: list<array{siteId: int, site: string, price: float, due: string}>}
+     * @return array{token: string|null, currency?: string, total?: float, wordCount?: int, service?: string, serviceLabel?: string, due?: string, sites: list<array{siteId: int, site: string, price: float, due: string}>, skipped: list<array{siteId: int, site: string, message: string}>}
      */
     public function quote(int $elementId, int $sourceSiteId, array $targetSiteIds, string $briefing, User $user, bool $skipUnavailable = false): array
     {
