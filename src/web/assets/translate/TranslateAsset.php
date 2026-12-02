@@ -69,6 +69,7 @@ class TranslateAsset extends AssetBundle
         'Supertext translates the saved version of this site with AI and a linguist checks the translation. When the review is delivered, it is written into the site.',
         'Briefing for the linguist',
         'Optimisation',
+        'Service',
         'Off: the linguist checks the translation (Verification). On: they work to your briefing: tone, audience, purpose (Optimisation).',
         'Write a briefing for the linguist: Optimisation needs one.',
         '{site}: {price}, by {date}',

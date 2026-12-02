@@ -296,6 +296,7 @@
                         <label for="st-review-${s.id}">${esc(s.name)} <code>${esc(s.language)}</code></label>
                         ${open.has(s.id) ? `<span class="st-chip">${esc(t('In review'))}</span>` : ''}
                     </div>`).join('')}
+                <p class="st-label">${esc(t('Service'))}</p>
                 <div class="st-site"><input type="checkbox" class="checkbox" id="st-review-optimisation"><label for="st-review-optimisation">${esc(t('Optimisation'))}</label></div>
                 <p class="st-hint">${esc(t('Off: the linguist checks the translation (Verification). On: they work to your briefing: tone, audience, purpose (Optimisation).'))}</p>
                 <div class="st-review-briefing-field hidden">
