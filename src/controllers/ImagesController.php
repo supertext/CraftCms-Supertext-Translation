@@ -144,9 +144,15 @@ class ImagesController extends Controller
         if (preg_match('/^\{asset:(\d+)[^}]*\}$/', $src, $m)) {
             $asset = Asset::find()->id((int) $m[1])->one();
 
-            return $asset?->getUrl() ?? (preg_match('/\|\|([^}]+)\}$/', $src, $f) ? $f[1] : null);
+            return $asset?->getUrl() ?? (preg_match('/\|\|([^}]+)\}$/', $src, $f) ? self::webUrl($f[1]) : null);
         }
 
+        return self::webUrl($src);
+    }
+
+    /** Only http(s), protocol-relative and root-relative addresses go into the page's links. */
+    private static function webUrl(string $src): ?string
+    {
         return preg_match('#^(https?:)?//|^/#', $src) ? $src : null;
     }
 }

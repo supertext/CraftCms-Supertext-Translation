@@ -30,6 +30,7 @@
 
 ### Fixed
 
+- Images tab: an image's address is linked only when it is a web address (also for an asset reference whose asset no longer exists).
 - Settings: *API address in use* shows the platform API's address while *Classic API* is off (it showed the Classic API's).
 
 ## 1.4.0 — 2026-11-30
