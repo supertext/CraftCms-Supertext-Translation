@@ -22,7 +22,7 @@ use supertext\crafttranslation\sdk\V2\Protocol as ProtocolV2;
 
 /**
  * Version reports to the Supertext Commando Center, the automatic API key check and the ping
- * (Commando-Center-Supertext-Translation → docs/DEVELOPER.md → Report protocol). The protocol is
+ * (PluginHealth-Supertext-Translation → docs/DEVELOPER.md → Report protocol). The protocol is
  * Supertext Plugin Health's InstallationReporter (lib/supertext-plugin-health) with the Supertext SDK's
  * checkApiKey() as key checker; this class only loads the reporter's state, runs one action, and stores
  * the new state. Nothing here ever throws: reporting must never break a save or a translation.
