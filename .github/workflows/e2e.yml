@@ -93,7 +93,7 @@ jobs:
       - name: Install the test tools
         run: |
           (cd tests/e2e && npm ci --no-audit --no-fund)
-          (cd tests/docs && npm install --no-audit --no-fund)
+          (cd tests/docs && npm ci --no-audit --no-fund)
           (cd tests/e2e && npx playwright install --with-deps chromium)
           (cd tests/docs && npx playwright install chromium)
 
