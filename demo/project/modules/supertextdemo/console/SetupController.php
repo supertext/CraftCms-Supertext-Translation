@@ -580,7 +580,8 @@ class SetupController extends Controller
             'apiUrl' => '$SUPERTEXT_API_URL',
             'environment' => 'live',
             // SUPERTEXT_CLASSIC_API=0: Supertext's platform API (API v2, key from SUPERTEXT_API_KEY_V2, else SUPERTEXT_API_KEY).
-            'classicApi' => \craft\helpers\App::env('SUPERTEXT_CLASSIC_API') !== '0',
+            // App::env() turns "0" into the integer 0, so read it as a boolean (unset: the Classic API).
+            'classicApi' => \craft\helpers\App::parseBooleanEnv('$SUPERTEXT_CLASSIC_API') !== false,
             'languages' => [
                 'de' => ['code' => '', 'politeness' => 'more'],
                 'fr' => ['code' => '', 'politeness' => 'more'],

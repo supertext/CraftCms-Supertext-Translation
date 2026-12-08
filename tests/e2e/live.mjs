@@ -401,7 +401,8 @@ if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
 		await admin.waitForURL(/supertext\/history/);
 		const historyText = await admin.locator('#content').textContent();
 		check('orders: the History tab lists the order as written into the site', historyText.includes('Written into the site'), historyText.slice(0, 300));
-		check('orders: the settings page has the tabs Settings, Links and History', (await admin.locator('#tabs [role="tab"]').count()) === 3);
+		const tabs = (await admin.locator('#tabs [role="tab"]').allTextContents()).map((s) => s.trim());
+		check('orders: the settings page has the tabs Settings, Links, Images and History', ['Settings', 'Links', 'Images', 'History'].every((tab) => tabs.includes(tab)), tabs.join(', '));
 		const forged = await fetch(`${B}/actions/supertext-translation/orders/callback`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Id: 1, ReferenceData: 'craft-order:x', Status: 'Completed' }) });
 		check('orders: a callback without a valid signature is refused', forged.status === 403, String(forged.status));
 	} else {
