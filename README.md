@@ -128,7 +128,7 @@ Supertext offers AI and professional translation plugins for these systems:
 
 ## Support
 
-Questions, problems or ideas? Use the [Supertext support form](https://integrations.supertext.com/en/support?platform=craft-cms): describe what happened and you get an answer by email, in your language. Requests are tracked as issues in this repository, without your name and email address. Developers are welcome to open issues and pull requests here directly. Security issues: see [SECURITY.md](SECURITY.md).
+Questions, problems or ideas? Use the [Supertext support form](https://integrations.supertext.com/en/support?platform=craft-cms): describe what happened and you get an answer by email, in your language. Requests are tracked as issues in this repository, without your name and email address. Developers are welcome to open issues and pull requests here directly: see [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see [SECURITY.md](SECURITY.md).
 
 ## License
 
