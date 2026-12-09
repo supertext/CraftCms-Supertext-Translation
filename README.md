@@ -1,5 +1,7 @@
 # Supertext Translation for Craft CMS
 
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17863/badge)](https://www.bestpractices.dev/projects/17863)
+
 Translate Craft CMS entries, categories, global sets and assets into your other sites with **Supertext AI**, right on their edit page.
 
 ![Demo: an editor opens the English article “Swiss chocolate, shipped worldwide” in Craft CMS, translates it with the Translate with Supertext box into German and French and opens the German version](docs/images/demo.gif)
