@@ -263,8 +263,6 @@ return [
     'Professional translations' => 'Traduzioni professionali',
     'AI translations checked and corrected by Supertext experts. On a public website, Supertext reports a finished review and it is written into the site by itself; otherwise click Update status once it is due.' => 'Traduzioni IA controllate dai linguisti di Supertext. Su un sito pubblico, Supertext segnala una revisione terminata e viene scritta automaticamente nel sito; altrimenti clicchi su «Aggiorna stato» quando è prevista.',
     'Service' => 'Servizio',
-    'Optimisation' => 'Ottimizzazione',
-    'Verification' => 'Verifica',
     'With briefing' => 'Con briefing',
     'Failed' => 'Non riuscito',
     'Delivered, not written' => 'Consegnata, non scritta',
