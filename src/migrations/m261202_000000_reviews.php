@@ -12,7 +12,7 @@ use craft\db\Migration;
 use craft\db\Table;
 use supertext\crafttranslation\records\ReviewRecord;
 
-/** Reviewed translations (1.5). */
+/** Expert reviews (1.5). */
 class m261202_000000_reviews extends Migration
 {
     public function safeUp(): bool

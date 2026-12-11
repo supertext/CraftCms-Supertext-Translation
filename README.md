@@ -21,7 +21,7 @@ Open an entry, tick the sites to translate into and click **Translate**: the tit
 - *Export for translation* (XLIFF 1.2 or HTML) and *Import translation*: translate an entry (category, global set, asset) outside the API, with a translator, a translation tool or Supertext's web app
 - A Supertext language and a formal or informal tone per site (a select of Supertext's own languages, preselected with the site's language or its usual variant, e.g. `de` → `de-DE`); automatic API key check and *Test connection* in the settings
 - **Professional translation** by Supertext's translators: get a price, choose the delivery and order from the same box; the finished translation is written into the site by itself (needs a Supertext account and its Order API Key: no account yet? [Create one at supertext.com](https://www.supertext.com/person/en/account/signin))
-- **Reviewed translation** (with Supertext's platform API, *Classic API* off): an AI translation checked by a Supertext linguist, with an optional briefing; ordered from the same box and written into the site when it's delivered
+- **Expert review** (with Supertext's platform API, *Classic API* off): a Supertext expert checks and corrects the AI translation, with an optional briefing; ordered from the same box and written into the site when it's delivered
 - Optional version information for Supertext support (on by default, can be turned off)
 - Craft permissions apply; console command for scripts
 

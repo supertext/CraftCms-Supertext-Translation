@@ -42,7 +42,7 @@ apply(): links (helpers/Links) and images (helpers/Images) in the translated HTM
 | `src/controllers/FilesController.php`, `src/api/FileExchange.php` | Export for translation / Import translation (XLIFF 1.2 and HTML files, see *Translation files*) |
 | `src/controllers/PingController.php` | Public `actions/supertext-translation/ping` for the Commando Center |
 | `src/services/Reporting.php` | Commando Center on Craft: site URL, versions, when the reporter runs, its state in the table `supertext_state` |
-| `src/elements/actions/TranslateWithSupertext.php`, `src/jobs/TranslateEntryJob.php` | Bulk translation: `getTriggerHtml()` loads `TranslateAsset` and opens `window.SupertextBulk` (in `translate.js`). Supertext AI: submitted as the action settings `targetSiteIds` and `overwrite` (`elementIndex.submitAction()`), one `TranslateEntryJob` per item, into the chosen sites it exists in. Reviewed translation: one combined order per target site (see *Reviewed translation* → *Combined orders*), `reviews/quote-batch` and, after the confirmation, `reviews/place`; at most 50 items |
+| `src/elements/actions/TranslateWithSupertext.php`, `src/jobs/TranslateEntryJob.php` | Bulk translation: `getTriggerHtml()` loads `TranslateAsset` and opens `window.SupertextBulk` (in `translate.js`). Supertext AI: submitted as the action settings `targetSiteIds` and `overwrite` (`elementIndex.submitAction()`), one `TranslateEntryJob` per item, into the chosen sites it exists in. Expert review: one combined order per target site (see *Expert review* → *Combined orders*), `reviews/quote-batch` and, after the confirmation, `reviews/place`; at most 50 items |
 | `src/console/controllers/TranslateController.php` | `php craft supertext-translation/translate <elementId> [--from=en] [--to=de,fr] [--overwrite]` (an entry, category, global set or asset), `php craft supertext-translation/translate/check` |
 | `src/models/Settings.php`, `src/templates/_settings.twig` | Settings (project config; API key as `$SUPERTEXT_API_KEY`; per site Supertext language, form of address and *Translation review* in `languages`) |
 | `src/records/TranslationRecord.php`, `src/migrations/` | Table `supertext_translations` (last Supertext translation per entry and site) and `supertext_state` (`m261014_000000_supertext_state`: the reporter's state) |
@@ -188,12 +188,12 @@ To fire a real callback for one of your orders on demand, Supertext's **Write Ba
 
 The stand-in (`tests/docs/stand-in.mjs`) answers the order API under `/order/` (accountcheck `true`, `AccountValid: true`) (`SUPERTEXT_ORDER_URL=http://127.0.0.1:8765/order/`): types, upload, a quote by word count, the order (completed at once, with the sample translations as the Final file) and, a second later, the callback to the order's CallbackUrl. Unit tests: `tests/unit/OrderClientTest.php`, `tests/unit/OrderCallbackTest.php`.
 
-## Reviewed translation (fused file)
+## Expert review (fused file)
 
-AI translation checked by a Supertext linguist: Supertext's "fused" service on the platform API (`translate/fused/file`), through the bundled SDK's `V2\Client` (`orderFusedFile`, `getFusedFileStatus`, `downloadFusedFile`, `quoteFusedFile`) wrapped by `api/SupertextClient::quoteReview/orderReview/reviewStatus/downloadReview` (reason `review_needs_platform_api` with *Classic API* on). Offered only with *Classic API* off (`Reviews::available()`), same workspace key, permission `supertext-translation:order`.
+AI translation checked and corrected by a Supertext expert: Supertext's "fused" service on the platform API (`translate/fused/file`), through the bundled SDK's `V2\Client` (`orderFusedFile`, `getFusedFileStatus`, `downloadFusedFile`, `quoteFusedFile`) wrapped by `api/SupertextClient::quoteReview/orderReview/reviewStatus/downloadReview` (reason `review_needs_platform_api` with *Classic API* on). Offered only with *Classic API* off (`Reviews::available()`), same workspace key, permission `supertext-translation:order`.
 
 ```
-Supertext box → "Order reviewed translation" (translate.js initReviews)
+Supertext box → "Order expert review" (translate.js initReviews)
    │ GET  actions/supertext-translation/reviews/info?elementId=   available + this element's reviews (open per site)
    │ POST actions/supertext-translation/reviews/quote  { elementId, sourceSiteId, targetSiteIds[], optimisation, briefing }
    ▼   per target site: Translator::exportFile(HTML) → POST translate/fused/file/quote (multipart: file, source_lang,
@@ -495,5 +495,5 @@ Planned: submit the package to Packagist and the Craft Plugin Store.
 - Re-translating overwrites manual changes in the translated fields (with *Overwrite existing translations*). A translation memory and reviewers' corrections come from the review service when a site has *Translation review* on; corrections reach Craft only with the next translation (no push).
 - Not in the Plugin Store / on Packagist yet.
 - The language list is the SDK's (October 2026); a language Supertext adds later can be used before the SDK knows it only if the site already stores its code. A future version could read `GET features` live.
-- Reviewed translation: platform API only (*Classic API* off); written within seconds through Supertext's webhook on public https sites, else only with *Update status* on the History tab (no polling); no cancelling, no bulk ordering; not covered by the live E2E run (it costs money).
+- Expert review: platform API only (*Classic API* off); written within seconds through Supertext's webhook on public https sites, else only with *Update status* on the History tab (no polling); no cancelling, no bulk ordering; not covered by the live E2E run (it costs money).
 - Professional translation: no cancelling from Craft (do it on supertext.com), no screenshots for translators, no bulk ordering from the index, no Commando Center check of the order credentials.

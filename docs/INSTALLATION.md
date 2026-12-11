@@ -151,13 +151,13 @@ How it works:
 - *Update status* (polling) marks a written order *Collected* at Supertext, as Supertext asks of integrations that poll; with the callback, Supertext does that itself.
 - The plugin's settings page has four tabs: *Settings*, *Links* (see *Point links to the translated pages*) and *Images* (see *Localized images*), both for users with *Translate content with Supertext*, and **History**, which lists every order with its price, delivery, status and a link to the order on supertext.com, with **Update status**. *History* has its own address (`admin/supertext/history`), so users with *Order professional translations* open it too, without the *Settings* tab (they reach it with *Order history* in the Supertext box). Where `allowAdminChanges` is off, administrators see the settings read-only and the history as usual.
 
-## Reviewed translation
+## Expert review
 
-With **Classic API** off (the platform API, see [API key](#api-key)), editors can order an **AI translation checked by a Supertext linguist** from the Supertext box (*Order reviewed translation*): Supertext's *Verification*, or *Optimisation* when they tick it and write a briefing. It uses the same **workspace key** as AI translation; nothing else to set up. **Every review costs money**: it is charged to the workspace.
+With **Classic API** off (the platform API, see [API key](#api-key)), editors can order an **expert review** from the Supertext box, where a Supertext expert checks and corrects the AI translation (*Order expert review*): Supertext's *Verification*, or *Optimisation* when they tick it and write a briefing. It uses the same **workspace key** as AI translation; nothing else to set up. **Every review costs money**: it is charged to the workspace.
 
 - Editors need the permission **Order professional translations (paid)** (see [Permissions](#permissions)), like for professional translations.
 - The section appears only while *Classic API* is off and a key is set. *Order professional translation* is hidden then (it needs the Classic API); professional translations already ordered still come back and stay on the *History* tab. Turning *Classic API* on again hides it; reviews already ordered are still listed on the *History* tab, and are written once it is off again (or with *Update status*, which then says the platform API is needed).
-- **Getting the review back:** if the site is on a public https address, the first order registers a webhook at Supertext (`…/actions/supertext-translation/reviews/webhook`): when the linguist is done, Supertext calls it and the review is written into the site within seconds (through Craft's queue, so the queue must run: see [Background translation](#background-translation)). It needs nothing from you. Supertext lists the webhook in your workspace's webhooks; if you delete it there, the next order registers a new one.
+- **Getting the review back:** if the site is on a public https address, the first order registers a webhook at Supertext (`…/actions/supertext-translation/reviews/webhook`): when the expert is done, Supertext calls it and the review is written into the site within seconds (through Craft's queue, so the queue must run: see [Background translation](#background-translation)). It needs nothing from you. Supertext lists the webhook in your workspace's webhooks; if you delete it there, the next order registers a new one.
 - **Without the webhook** (local or intranet sites, or a call that didn't arrive), open the *History* tab and click **Update status** on the review: the plugin asks Supertext and writes a delivered review into the site. The plugin doesn't check open reviews by itself.
 - One open review per entry and site. A delivered review replaces the site's texts (a new revision; with *Save translations as drafts* on, a draft), once.
 - *Translation review* (the review service, Classic API only) is something else: there, your reviewers correct translations on your website.
@@ -171,7 +171,7 @@ The plugin translates **entries, categories, global sets and assets**, and the f
 Editors need, in their user group (*Settings → Users → User Groups*):
 
 - **Supertext → Translate content with Supertext** (called *Translate entries with Supertext* before; the permission is the same)
-- **Order professional translations (paid)**, nested under it, only for those who may order professional translations and reviewed translations (they cost money, see [Professional translation](#professional-translation) and [Reviewed translation](#reviewed-translation))
+- **Order professional translations (paid)**, nested under it, only for those who may order professional translations and expert reviews (they cost money, see [Professional translation](#professional-translation) and [Expert review](#expert-review))
 - *Access the control panel*, *Edit* permission for **each site** they translate into (*Sites → Edit "Deutsch"*, …)
 - The section's *View entries* and *Save entries* (and *View/Save other authors' entries* if the entries aren't theirs); for categories, global sets and assets the matching permissions of the category group (*Save categories*), global set (*Edit "Footer"*) or volume (*Save assets*, and *Save assets uploaded by other users*)
 
@@ -232,7 +232,7 @@ The plugin's box, settings, permission and messages are available in English, Ge
 
 ## Background translation
 
-The index action *Translate with Supertext* (entries, categories, assets; a dialog chooses the target sites and whether to overwrite, or orders reviewed translations for all selected items) translates in Craft's queue, and Supertext's webhook writes delivered reviewed translations through it. Craft runs the queue automatically on control panel requests; on busy or headless setups run a queue worker (`php craft queue/listen`) or a cron job (`php craft queue/run`).
+The index action *Translate with Supertext* (entries, categories, assets; a dialog chooses the target sites and whether to overwrite, or orders expert reviews for all selected items) translates in Craft's queue, and Supertext's webhook writes delivered expert reviews through it. Craft runs the queue automatically on control panel requests; on busy or headless setups run a queue worker (`php craft queue/listen`) or a cron job (`php craft queue/run`).
 
 ## Troubleshooting
 

@@ -261,11 +261,11 @@
             </details>`;
     }
 
-    /** The *Order reviewed translation* section (filled when it is opened). */
+    /** The *Order expert review* section (filled when it is opened). */
     function reviewHtml() {
         return `
             <details class="st-files st-review">
-                <summary>${esc(t('Order reviewed translation'))}</summary>
+                <summary>${esc(t('Order expert review'))}</summary>
                 <div class="st-review-body"><div class="supertext-loading"><span class="spinner"></span></div></div>
             </details>`;
     }
@@ -288,7 +288,7 @@
                 <p class="st-order-history"><a href="${esc(data.historyUrl)}">${esc(t('Order history'))}</a></p>` : ''}`;
             panel.innerHTML = `
                 ${list}
-                <p class="st-hint">${esc(t('Supertext translates the saved version of this site with AI and a linguist checks the translation. When the review is delivered, it is written into the site.'))}</p>
+                <p class="st-hint">${esc(t('Supertext translates the saved version of this site with AI, and a Supertext expert checks and corrects the translation. When the review is delivered, it is written into the site.'))}</p>
                 <p class="st-label">${esc(t('Into'))}</p>
                 ${targets.map((s) => `
                     <div class="st-site">
@@ -298,9 +298,9 @@
                     </div>`).join('')}
                 <p class="st-label">${esc(t('Service'))}</p>
                 <div class="st-site"><input type="checkbox" class="checkbox" id="st-review-optimisation"><label for="st-review-optimisation">${esc(t('Optimisation'))}</label></div>
-                <p class="st-hint">${esc(t('Off: the linguist checks the translation (Verification). On: they work to your briefing: tone, audience, purpose (Optimisation).'))}</p>
+                <p class="st-hint">${esc(t('Off: the expert checks and corrects the translation (Verification). On: they work to your briefing: tone, audience, purpose (Optimisation).'))}</p>
                 <div class="st-review-briefing-field hidden">
-                    <p class="st-label"><label for="st-review-briefing">${esc(t('Briefing for the linguist'))}</label></p>
+                    <p class="st-label"><label for="st-review-briefing">${esc(t('Briefing for the expert'))}</label></p>
                     <textarea id="st-review-briefing" class="text fullwidth" rows="3" maxlength="2000"></textarea>
                 </div>
                 <div class="st-review-result" aria-live="polite"></div>`;
@@ -323,7 +323,7 @@
                     return;
                 }
                 if (optimisation.checked && !briefing.value.trim()) {
-                    result.innerHTML = `<p class="st-hint">${esc(t('Write a briefing for the linguist: Optimisation needs one.'))}</p>`;
+                    result.innerHTML = `<p class="st-hint">${esc(t('Write a briefing for the expert: Optimisation needs one.'))}</p>`;
                     return;
                 }
                 result.innerHTML = '<div class="supertext-loading"><span class="spinner"></span></div>';
@@ -587,7 +587,8 @@
                     ${reviews ? `
                         <p class="st-label" style="margin-top: 14px;"><strong>${esc(t('Service'))}</strong></p>
                         <div><input type="radio" class="radio" name="st-bulk-service" id="st-bulk-ai" value="ai" checked><label for="st-bulk-ai">${esc(t('Supertext AI'))}</label></div>
-                        <div><input type="radio" class="radio" name="st-bulk-service" id="st-bulk-review" value="review"><label for="st-bulk-review">${esc(t('Reviewed translation (AI translation checked by a linguist)'))}</label></div>` : ''}
+                        <div><input type="radio" class="radio" name="st-bulk-service" id="st-bulk-review" value="review"><label for="st-bulk-review">${esc(t('Expert review'))}</label>
+                            <p class="light" style="margin: 2px 0 0 24px;">${esc(t('A Supertext expert checks and corrects your translation'))}</p></div>` : ''}
                     <div class="st-bulk-ai-options" style="margin-top: 14px;">
                         <div><input type="checkbox" class="checkbox" id="st-bulk-overwrite"><label for="st-bulk-overwrite">${esc(t('Overwrite existing translations'))}</label></div>
                         <p class="light">${esc(t('Off: sites that already have their own text are skipped.'))}</p>
@@ -595,9 +596,9 @@
                     </div>
                     <div class="st-bulk-review-options hidden" style="margin-top: 14px; max-width: 460px;">
                         <div><input type="checkbox" class="checkbox" id="st-bulk-optimisation"><label for="st-bulk-optimisation">${esc(t('Optimisation'))}</label></div>
-                        <p class="light">${esc(t('Off: the linguist checks the translation (Verification). On: they work to your briefing: tone, audience, purpose (Optimisation).'))}</p>
+                        <p class="light">${esc(t('Off: the expert checks and corrects the translation (Verification). On: they work to your briefing: tone, audience, purpose (Optimisation).'))}</p>
                         <div class="st-bulk-briefing hidden">
-                            <p class="st-label"><label for="st-bulk-briefing">${esc(t('Briefing for the linguist'))}</label></p>
+                            <p class="st-label"><label for="st-bulk-briefing">${esc(t('Briefing for the expert'))}</label></p>
                             <textarea id="st-bulk-briefing" class="text fullwidth" rows="3" maxlength="2000"></textarea>
                         </div>
                         <div class="st-bulk-price" aria-live="polite" style="margin-top: 10px;"></div>
@@ -635,10 +636,10 @@
                 submit.disabled = true;
                 showError('');
                 if (!siteIds().length) { price.innerHTML = `<p class="light">${esc(t('Choose at least one site.'))}</p>`; return; }
-                if (items.length > MAX_REVIEW_ITEMS) { price.innerHTML = `<p class="light">${esc(t('Select at most {max} items for a reviewed translation.', { max: MAX_REVIEW_ITEMS }))}</p>`; return; }
+                if (items.length > MAX_REVIEW_ITEMS) { price.innerHTML = `<p class="light">${esc(t('Select at most {max} items for an expert review.', { max: MAX_REVIEW_ITEMS }))}</p>`; return; }
                 const optimisation = $('#st-bulk-optimisation').checked;
                 const briefing = $('#st-bulk-briefing').value;
-                if (optimisation && !briefing.trim()) { price.innerHTML = `<p class="light">${esc(t('Write a briefing for the linguist: Optimisation needs one.'))}</p>`; return; }
+                if (optimisation && !briefing.trim()) { price.innerHTML = `<p class="light">${esc(t('Write a briefing for the expert: Optimisation needs one.'))}</p>`; return; }
                 price.innerHTML = `<p class="light"><span class="spinner"></span> ${esc(t('Getting the price…'))}</p>`;
                 let quote;
                 try {
@@ -733,8 +734,8 @@
                     failed.push(String(error?.response?.data?.message ?? error));
                 }
                 busy = false;
-                price.innerHTML = `<p><strong>${esc(t('{count, plural, =1{One reviewed translation is} other{# reviewed translations are}} on the way.', { count: ordered }))}</strong></p>
-                    <p class="light">${esc(t('Each one is written into its site when the linguist is done. The History tab lists them.'))}</p>
+                price.innerHTML = `<p><strong>${esc(t('{count, plural, =1{One expert review is} other{# expert reviews are}} on the way.', { count: ordered }))}</strong></p>
+                    <p class="light">${esc(t('Each one is written into its site when the expert is done. The History tab lists them.'))}</p>
                     ${failed.length ? `<p class="error">${esc(t('Not ordered:'))}</p><ul>${failed.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}`;
                 submit.classList.add('hidden');
                 $('.st-bulk-cancel').textContent = Craft.t('app', 'Close');

@@ -8,7 +8,7 @@ The Supertext box and its messages appear in your control panel language (Englis
 
 ## Translate an entry
 
-The Supertext box shows only what an administrator has set up: **Translate** (Supertext AI) when there is an API key, **Order professional translation** when the order credentials are set and the Classic API is in use (and you may order), **Order reviewed translation** instead with Supertext's platform API, and **Export for translation** / **Import translation** only when neither is set up.
+The Supertext box shows only what an administrator has set up: **Translate** (Supertext AI) when there is an API key, **Order professional translation** when the order credentials are set and the Classic API is in use (and you may order), **Order expert review** instead with Supertext's platform API, and **Export for translation** / **Import translation** only when neither is set up.
 
 1. Open the entry in the language you translate **from**, e.g. *English* (site menu at the top left).
 2. **Save** your changes first. Supertext translates the saved version.
@@ -134,20 +134,20 @@ Changing the sites or the translation type after *Get price* clears the price: g
 
 Texts that you change in the source after ordering are still written with the translation of the version you ordered.
 
-## Order a reviewed translation
+## Order an expert review
 
-With Supertext's platform API, you can also order an **AI translation checked by a Supertext linguist**. It is quicker and cheaper than a professional translation, and comes back by itself like one. **Ordering costs money**, so you only see this with the permission *Order professional translations (paid)*. It is offered while your administrator has turned off **Classic API** in the plugin settings (the review runs on Supertext's platform API).
+With Supertext's platform API, you can also order an **expert review**: a Supertext expert checks and corrects the AI translation. It is quicker and cheaper than a professional translation, and comes back by itself like one. **Ordering costs money**, so you only see this with the permission *Order professional translations (paid)*. It is offered while your administrator has turned off **Classic API** in the plugin settings (the review runs on Supertext's platform API).
 
-Open the entry in the site you translate **from** and save your changes first: Supertext gets the saved version. In the Supertext box, open **Order reviewed translation**:
+Open the entry in the site you translate **from** and save your changes first: Supertext gets the saved version. In the Supertext box, open **Order expert review**:
 
 1. The price is shown right away: all sites under **Into** are ticked (except a site with a review on its way, marked *In review*), and Supertext counts the words and shows the service, the price per site and the expected delivery (*by …*); for several sites, the total. Asking for a price costs nothing.
 2. Untick sites you don't want; the price follows.
-3. Choose the service. **Optimisation** off (the default): the linguist checks the AI translation (*Verification*). **Optimisation** on: write a **Briefing for the linguist** (required, up to 2,000 characters: tone, audience, what the text is for) and they work to it, which changes price and delivery time. The price is asked for again only when the briefing becomes empty or filled (its text doesn't change the price); the order takes the briefing as it is when you click **Order**.
+3. Choose the service. **Optimisation** off (the default): the expert checks and corrects the AI translation (*Verification*). **Optimisation** on: write a **Briefing for the expert** (required, up to 2,000 characters: tone, audience, what the text is for) and they work to it, which changes price and delivery time. The price is asked for again only when the briefing becomes empty or filled (its text doesn't change the price); the order takes the briefing as it is when you click **Order**.
 4. Click **Order**. The button changes to *Confirm paid order: CHF …*: click it again to order. Each site is its own order (*ordered, in review*).
 
 A price is valid for one hour; after that, change the choice or open the entry again for a new one.
 
-**When the review is delivered**, the plugin writes it into the target site: as a new revision, with the same rules as an AI translation (Matrix, CKEditor formatting, links, *Save translations as drafts*). It replaces the site's texts. On a public website, Supertext tells the plugin as soon as the review is done and it appears within a minute. Otherwise (for example a local or intranet site), click **Update status** on the *History* tab once the due date has passed. Reviews are listed on the *History* tab under **Reviewed translations** (*Order history* in the box), with the service, price, due date and status: *In review*, *Written into the site*, *Failed* with Supertext's reason, or *Delivered, not written* with the error. **Update status** asks Supertext at once and retries a write that failed. A row lists the words and price once per combined order and *One order with N items* for a bulk order. If some texts couldn't be written (missing in the delivered file, or with links or formatting that don't match the current text), the row says how many. **Write again** downloads a delivered review once more and writes it into the site (every item of a combined order), overwriting the texts there.
+**When the review is delivered**, the plugin writes it into the target site: as a new revision, with the same rules as an AI translation (Matrix, CKEditor formatting, links, *Save translations as drafts*). It replaces the site's texts. On a public website, Supertext tells the plugin as soon as the review is done and it appears within a minute. Otherwise (for example a local or intranet site), click **Update status** on the *History* tab once the due date has passed. Reviews are listed on the *History* tab under **Expert reviews** (*Order history* in the box), with the service, price, due date and status: *In review*, *Written into the site*, *Failed* with Supertext's reason, or *Delivered, not written* with the error. **Update status** asks Supertext at once and retries a write that failed. A row lists the words and price once per combined order and *One order with N items* for a bulk order. If some texts couldn't be written (missing in the delivered file, or with links or formatting that don't match the current text), the row says how many. **Write again** downloads a delivered review once more and writes it into the site (every item of a combined order), overwriting the texts there.
 
 Texts that you change in the source after ordering are still written with the review of the version you ordered.
 
@@ -156,13 +156,13 @@ Texts that you change in the source after ordering are still written with the re
 In the list of entries (or categories, or assets), select items, open the **actions menu** (gear icon) and choose **Translate with Supertext**. A dialog opens:
 
 - **Into**: the sites to translate into, all ticked at first. An item is translated only into the ticked sites it exists in.
-- **Service** (only with Supertext's platform API and the permission *Order professional translations (paid)*): **Supertext AI** or **Reviewed translation**.
+- **Service** (only with Supertext's platform API and the permission *Order professional translations (paid)*): **Supertext AI** or **Expert review**.
 
 Each item is translated from the site the list shows (switch the site at the top of the list to translate from another one). Tip: to translate a whole section, choose a larger page size at the bottom of the list (or *Show all*) and select all items with the checkbox in the header.
 
 **Supertext AI:** **Overwrite existing translations** off skips sites that already have their own text; on, they are translated again (with *Save translations as drafts* on, into a draft). Click **Translate**: the items are translated in the background.
 
-**Reviewed translation** (paid, up to 50 items at a time): as in the Supertext box, **Optimisation** off is Verification, on needs a **Briefing for the linguist**, the same for all items. All selected items go to Supertext together: **one order per language**, with the texts of all items in it, so the price is per language, not per item (Supertext charges a minimum per order). The dialog shows each language's price, delivery and number of items, the **total**, and what isn't included (a site with a review on its way, nothing to translate, …). Click **Order**, then **Confirm paid order** with the total. When the linguist is done with a language, its reviews are written into all its items; the *History* tab lists one row per item and language, marked *One order with … items*, with the price on the first row.
+**Expert review** (paid, up to 50 items at a time): as in the Supertext box, **Optimisation** off is Verification, on needs a **Briefing for the expert**, the same for all items. All selected items go to Supertext together: **one order per language**, with the texts of all items in it, so the price is per language, not per item (Supertext charges a minimum per order). The dialog shows each language's price, delivery and number of items, the **total**, and what isn't included (a site with a review on its way, nothing to translate, …). Click **Order**, then **Confirm paid order** with the total. When the linguist is done with a language, its reviews are written into all its items; the *History* tab lists one row per item and language, marked *One order with … items*, with the price on the first row.
 
 A professional translation is ordered per item, in its Supertext box.
 

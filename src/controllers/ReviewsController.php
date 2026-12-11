@@ -76,7 +76,7 @@ class ReviewsController extends Controller
         $optimisation = (bool) $this->request->getBodyParam('optimisation', false);
         $briefing = $optimisation ? trim((string) $this->request->getBodyParam('briefing', '')) : '';
         if ($optimisation && $briefing === '') {
-            return $this->asFailure(Craft::t('supertext-translation', 'Write a briefing for the linguist: Optimisation needs one.'));
+            return $this->asFailure(Craft::t('supertext-translation', 'Write a briefing for the expert: Optimisation needs one.'));
         }
 
         try {
@@ -107,7 +107,7 @@ class ReviewsController extends Controller
         $optimisation = (bool) $this->request->getBodyParam('optimisation', false);
         $briefing = $optimisation ? trim((string) $this->request->getBodyParam('briefing', '')) : '';
         if ($optimisation && $briefing === '') {
-            return $this->asFailure(Craft::t('supertext-translation', 'Write a briefing for the linguist: Optimisation needs one.'));
+            return $this->asFailure(Craft::t('supertext-translation', 'Write a briefing for the expert: Optimisation needs one.'));
         }
 
         try {
@@ -175,7 +175,7 @@ class ReviewsController extends Controller
             return $this->asFailure(Messages::of($e));
         }
         if ($record->dateWritten === null) {
-            return $this->asFailure($record->error ?? Craft::t('supertext-translation', 'The reviewed translation is not available yet.'));
+            return $this->asFailure($record->error ?? Craft::t('supertext-translation', 'The corrected translation is not available yet.'));
         }
 
         return $this->asSuccess(Craft::t('supertext-translation', 'Written into the site again.'), ['review' => Reviews::row($record)]);

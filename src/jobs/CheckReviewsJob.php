@@ -32,6 +32,6 @@ class CheckReviewsJob extends BaseJob
 
     protected function defaultDescription(): ?string
     {
-        return Craft::t('supertext-translation', 'Checking reviewed translations at Supertext');
+        return Craft::t('supertext-translation', 'Checking expert reviews at Supertext');
     }
 }

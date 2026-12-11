@@ -35,7 +35,7 @@ final class Messages
             'deleted' => Craft::t('supertext-translation', 'The document was deleted at Supertext before it could be downloaded.'),
             'timeout' => Craft::t('supertext-translation', 'Timed out waiting for the Supertext translation.'),
             'empty' => Craft::t('supertext-translation', 'The translated document was empty.'),
-            'review_needs_platform_api' => Craft::t('supertext-translation', 'Reviewed translations use Supertext’s platform API: turn off Classic API in the plugin settings and enter a workspace key.'),
+            'review_needs_platform_api' => Craft::t('supertext-translation', 'Expert review uses Supertext’s platform API: turn off Classic API in the plugin settings and enter a workspace key.'),
             'no_api_key' => self::noApiKey(),
             'no_order_credentials' => self::noOrderCredentials(),
             'order_auth_failed' => Craft::t('supertext-translation', 'Supertext rejected the account email or the Order API Key. Check both in the plugin settings; you find the Order API Key in your Supertext account settings ({accountUrl}). No Supertext account yet? Create one at {signupUrl}.', $params + ['accountUrl' => OrderClient::ACCOUNT_SETTINGS_URL]),

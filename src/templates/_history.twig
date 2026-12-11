@@ -69,8 +69,8 @@
 {% endif %}
 
 {% if reviews is not empty %}
-    <h2>{{ 'Reviewed translations'|t('supertext-translation') }}</h2>
-    <p>{{ 'AI translations checked by Supertext’s linguists. On a public website, Supertext reports a finished review and it is written into the site by itself; otherwise click Update status once it is due.'|t('supertext-translation') }}</p>
+    <h2>{{ 'Expert reviews'|t('supertext-translation') }}</h2>
+    <p>{{ 'AI translations checked and corrected by Supertext experts. On a public website, Supertext reports a finished review and it is written into the site by itself; otherwise click Update status once it is due.'|t('supertext-translation') }}</p>
     <table class="data fullwidth">
         <thead>
             <tr>
@@ -120,7 +120,7 @@
                                 {{ csrfInput() }}
                                 {{ redirectInput(redirect) }}
                                 {{ hiddenInput('id', row.id) }}
-                                <button type="submit" class="btn small" title="{{ 'Downloads the reviewed translation again and writes it into the site, overwriting the texts there.'|t('supertext-translation') }}">{{ 'Write again'|t('supertext-translation') }}</button>
+                                <button type="submit" class="btn small" title="{{ 'Downloads the corrected translation again and writes it into the site, overwriting the texts there.'|t('supertext-translation') }}">{{ 'Write again'|t('supertext-translation') }}</button>
                             </form>
                         {% endif %}
                     </td>

@@ -64,7 +64,7 @@ class Reviews extends Component
     /** Row in supertext_state: the registered webhook (id, address, key tag, encrypted secret). */
     private const WEBHOOK_STATE = 'review-webhook';
 
-    /** Reviewed translations are offered: an API key with *Classic API* off (the platform API). */
+    /** Expert reviews are offered: an API key with *Classic API* off (the platform API). */
     public function available(): bool
     {
         $settings = Plugin::getInstance()->getSettings();
@@ -112,7 +112,7 @@ class Reviews extends Component
                     throw new SupertextException(Craft::t('supertext-translation', 'You are not allowed to edit this content in this site.'));
                 }
                 if ($this->openReview($elementId, $siteId) !== null) {
-                    throw new SupertextException(Craft::t('supertext-translation', '{site}: a reviewed translation is already on its way.', ['site' => $site->getName()]));
+                    throw new SupertextException(Craft::t('supertext-translation', '{site}: an expert review is already on its way.', ['site' => $site->getName()]));
                 }
                 $targetCode = $settings->targetCode($site->handle, $site->language);
                 $politeness = $settings->politeness($site->handle);
@@ -198,7 +198,7 @@ class Reviews extends Component
         $this->requireReviewPermission($user);
         $elementIds = array_values(array_unique(array_map('intval', $elementIds)));
         if (\count($elementIds) > self::MAX_BATCH_ITEMS) {
-            throw new SupertextException(Craft::t('supertext-translation', 'Select at most {max} items for a reviewed translation.', ['max' => self::MAX_BATCH_ITEMS]));
+            throw new SupertextException(Craft::t('supertext-translation', 'Select at most {max} items for an expert review.', ['max' => self::MAX_BATCH_ITEMS]));
         }
         $translator = Plugin::getInstance()->getTranslator();
         $settings = Plugin::getInstance()->getSettings();
@@ -239,7 +239,7 @@ class Reviews extends Component
                 if (!Craft::$app->getElements()->canSave($target, $user)) {
                     $message = Craft::t('supertext-translation', 'You are not allowed to edit this content in this site.');
                 } elseif ($this->openReview($elementId, $siteId) !== null) {
-                    $message = Craft::t('supertext-translation', '{site}: a reviewed translation is already on its way.', ['site' => $site->getName()]);
+                    $message = Craft::t('supertext-translation', '{site}: an expert review is already on its way.', ['site' => $site->getName()]);
                 } elseif (array_filter($source['segments'], static fn (array $s): bool => trim($s['text']) !== '') === []) {
                     $message = Craft::t('supertext-translation', 'Nothing to translate.');
                 }
@@ -346,7 +346,7 @@ class Reviews extends Component
         foreach ($quote['targets'] as $target) {
             $result = ['siteId' => (int) $target['siteId'], 'site' => (string) $target['site']];
             if ($this->openReview((int) $quote['elementId'], (int) $target['siteId']) !== null) {
-                $results[] = $result + ['status' => 'error', 'message' => Craft::t('supertext-translation', '{site}: a reviewed translation is already on its way.', ['site' => $result['site']])];
+                $results[] = $result + ['status' => 'error', 'message' => Craft::t('supertext-translation', '{site}: an expert review is already on its way.', ['site' => $result['site']])];
                 continue;
             }
 
@@ -834,7 +834,7 @@ class Reviews extends Component
             throw new SupertextException(Craft::t('supertext-translation', 'You are not allowed to order professional translations.'));
         }
         if (!$this->available()) {
-            throw SupertextException::because('review_needs_platform_api', 'Reviewed translations use Supertext’s platform API: turn off Classic API in the plugin settings and enter a workspace key.');
+            throw SupertextException::because('review_needs_platform_api', 'Expert review uses Supertext’s platform API: turn off Classic API in the plugin settings and enter a workspace key.');
         }
     }
 }

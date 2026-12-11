@@ -376,7 +376,7 @@ final class SupertextClient
     private function platform(): ClientV2
     {
         if (!$this->sdk instanceof ClientV2) {
-            throw SupertextException::because('review_needs_platform_api', 'Reviewed translations use Supertext’s platform API: turn off Classic API in the plugin settings and enter a workspace key.');
+            throw SupertextException::because('review_needs_platform_api', 'Expert review uses Supertext’s platform API: turn off Classic API in the plugin settings and enter a workspace key.');
         }
 
         return $this->sdk;
