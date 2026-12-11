@@ -39,3 +39,5 @@
 .st-quote tbody tr:last-child td { border-bottom: 0; }
 .st-quote td.light { white-space: nowrap; }
 .supertext-bulk .st-bulk-review-options .st-optimise-hint { margin: 2px 0 8px 24px; }
+/* While a new price is on its way the old one stays, dimmed, so nothing jumps. */
+.st-updating { opacity: .55; transition: opacity .15s; pointer-events: none; }

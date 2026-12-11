@@ -323,10 +323,15 @@
                     return;
                 }
                 if (optimisation.checked && !briefing.value.trim()) {
-                    result.innerHTML = `<p class="st-hint">${esc(t('Write a briefing for your reviewer: an optimised review needs one.'))}</p>`;
+                    // Wait for the briefing: the current price stays visible, only ordering waits.
+                    result.querySelector('.st-review-place')?.setAttribute('disabled', '');
                     return;
                 }
-                result.innerHTML = '<div class="supertext-loading"><span class="spinner"></span></div>';
+                if (result.querySelector('.st-quote')) {
+                    result.classList.add('st-updating');
+                } else {
+                    result.innerHTML = '<div class="supertext-loading"><span class="spinner"></span></div>';
+                }
                 try {
                     const quote = (await Craft.sendActionRequest('POST', 'supertext-translation/reviews/quote', {
                         data: {
@@ -336,6 +341,7 @@
                         },
                     })).data;
                     if (mine !== request) return;
+                    result.classList.remove('st-updating');
                     const total = money(quote.currency, quote.total);
                     result.innerHTML = `
                         ${quoteTable(quote, optimisation.checked, false)}
@@ -374,24 +380,28 @@
                         }
                     });
                 } catch (e) {
-                    if (mine === request) result.innerHTML = `<p class="error">${esc(e?.response?.data?.message ?? e)}</p>`;
+                    if (mine === request) {
+                        result.classList.remove('st-updating');
+                        result.innerHTML = `<p class="error">${esc(e?.response?.data?.message ?? e)}</p>`;
+                    }
                 }
             };
+            // The price depends on whether there is a briefing, not on its text. Ticking *Optimise your
+            // review* keeps the current price on screen; the new one is asked for as soon as the briefing
+            // has text (and again only when it becomes empty or filled). The order sends the final text.
             optimisation.addEventListener('change', () => {
                 briefingField.classList.toggle('hidden', !optimisation.checked);
                 if (optimisation.checked) briefing.focus();
                 clearTimeout(timer);
                 quote();
             });
-            // The price depends on whether there is a briefing, not on its text: asked again only when it
-            // becomes empty or filled; the order sends the final text.
             let hadBriefing = false;
             briefing.addEventListener('input', () => {
                 const has = briefing.value.trim() !== '';
                 if (has === hadBriefing) return;
                 hadBriefing = has;
                 clearTimeout(timer);
-                timer = setTimeout(quote, 400);
+                quote();
             });
             panel.querySelectorAll('.st-review-site').forEach((b) => b.addEventListener('change', () => { clearTimeout(timer); quote(); }));
             quote();
@@ -654,8 +664,13 @@
                 if (items.length > MAX_REVIEW_ITEMS) { price.innerHTML = `<p class="light">${esc(t('Select at most {max} items for an expert review.', { max: MAX_REVIEW_ITEMS }))}</p>`; return; }
                 const optimisation = $('#st-bulk-optimisation').checked;
                 const briefing = $('#st-bulk-briefing').value;
-                if (optimisation && !briefing.trim()) { price.innerHTML = `<p class="light">${esc(t('Write a briefing for your reviewer: an optimised review needs one.'))}</p>`; return; }
-                price.innerHTML = `<p class="light"><span class="spinner"></span> ${esc(t('Getting the price…'))}</p>`;
+                // Wait for the briefing: the current price stays visible, only ordering waits.
+                if (optimisation && !briefing.trim()) return;
+                if (price.querySelector('.st-quote')) {
+                    price.classList.add('st-updating');
+                } else {
+                    price.innerHTML = `<p class="light"><span class="spinner"></span> ${esc(t('Getting the price…'))}</p>`;
+                }
                 let quote;
                 try {
                     quote = (await Craft.sendActionRequest('POST', 'supertext-translation/reviews/quote-batch', {
@@ -665,10 +680,14 @@
                         },
                     })).data;
                 } catch (e) {
-                    if (mine === generation) price.innerHTML = `<p class="error">${esc(e?.response?.data?.message ?? e)}</p>`;
+                    if (mine === generation) {
+                        price.classList.remove('st-updating');
+                        price.innerHTML = `<p class="error">${esc(e?.response?.data?.message ?? e)}</p>`;
+                    }
                     return;
                 }
                 if (mine !== generation) return;
+                price.classList.remove('st-updating');
                 // One order per language: all items in one file, so Supertext's minimum per order applies once.
                 price.innerHTML = quote.token ? `
                     ${quoteTable(quote, optimisation, true)}
@@ -702,14 +721,14 @@
                 if (e.target.checked) $('#st-bulk-briefing').focus();
                 reprice();
             });
-            // As in the box: a new price only when the briefing becomes empty or filled.
+            // As in the box: a new price as soon as the briefing has text, and when it becomes empty again.
             let hadBriefing = false;
             $('#st-bulk-briefing').addEventListener('input', (e) => {
                 const has = e.target.value.trim() !== '';
                 if (has === hadBriefing) return;
                 hadBriefing = has;
                 clearTimeout(timer);
-                timer = setTimeout(reprice, 400);
+                reprice();
             });
             $('.st-bulk-cancel').addEventListener('click', () => modal.hide());
 
