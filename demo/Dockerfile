@@ -19,7 +19,15 @@ COPY src /app/src
 COPY lib /app/lib
 COPY demo /app/demo
 WORKDIR /app/demo/project
-RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --no-progress --prefer-dist \
+# The demo is built from a branch, so Composer would call the plugin "dev-main" and the demo would report that
+# to Plugin Health. Give the copy in the image the newest released version from CHANGELOG.md instead (only here:
+# composer.json in the repository has no version, Composer takes it from the Git tag), then let Composer pick it up.
+RUN version=$(sed -n 's/^## \([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\) .*/\1/p' /app/CHANGELOG.md | head -n 1) \
+ && test -n "$version" \
+ && VERSION="$version" php -r '$f = "/app/composer.json"; $j = json_decode(file_get_contents($f), true, 512, JSON_THROW_ON_ERROR); $j["version"] = getenv("VERSION"); file_put_contents($f, json_encode($j, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");' \
+ && COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --no-progress --prefer-dist \
+ && COMPOSER_ALLOW_SUPERUSER=1 composer update supertext/craft-supertext-translation --no-dev --no-interaction --no-progress --prefer-dist \
+ && grep -q "'version' => '$version'" vendor/craftcms/plugins.php \
  && chown -R www-data:www-data storage web config
 
 ENV CRAFT_ALLOW_ADMIN_CHANGES=true CRAFT_DEV_MODE=false PORT=8080
