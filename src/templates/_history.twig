@@ -89,7 +89,7 @@
                     <td>{{ row.ordered|date('short') }}</td>
                     <td>{% if row.editUrl %}<a href="{{ row.editUrl }}">{{ row.title }}</a>{% else %}{{ row.title }}{% endif %}</td>
                     <td>{{ row.site }}</td>
-                    <td>{{ row.serviceLabel ?: (row.service == 'optimisation' ? 'Optimisation'|t('supertext-translation') : 'Verification'|t('supertext-translation')) }}{% if row.due %}<div class="light smalltext">{{ 'Due {date}'|t('supertext-translation', { date: row.due|date('short') }) }}</div>{% endif %}{% if row.briefing %}<div class="light smalltext" title="{{ row.briefing }}">{{ 'With briefing'|t('supertext-translation') }}</div>{% endif %}</td>
+                    <td>{{ row.service == 'optimisation' ? 'Expert review, optimised'|t('supertext-translation') : 'Expert review'|t('supertext-translation') }}{% if row.due %}<div class="light smalltext">{{ 'Due {date}'|t('supertext-translation', { date: row.due|date('short') }) }}</div>{% endif %}{% if row.briefing %}<div class="light smalltext" title="{{ row.briefing }}">{{ 'With briefing'|t('supertext-translation') }}</div>{% endif %}</td>
                     <td>{% if row.price is not null %}{{ row.currency }} {{ row.price }}{% if row.wordCount %}<div class="light smalltext">{{ '{count} words'|t('supertext-translation', { count: row.wordCount }) }}</div>{% endif %}{% endif %}{% if row.batchItems > 1 %}<div class="light smalltext">{{ 'One order with {count} items'|t('supertext-translation', { count: row.batchItems }) }}</div>{% endif %}</td>
                     <td>
                         {% if row.written %}

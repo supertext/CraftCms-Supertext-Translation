@@ -297,11 +297,11 @@
                         ${open.has(s.id) ? `<span class="st-chip">${esc(t('In review'))}</span>` : ''}
                     </div>`).join('')}
                 <p class="st-label">${esc(t('Service'))}</p>
-                <div class="st-site"><input type="checkbox" class="checkbox" id="st-review-optimisation"><label for="st-review-optimisation">${esc(t('Optimisation'))}</label></div>
-                <p class="st-hint">${esc(t('Off: the expert checks and corrects the translation (Verification). On: they work to your briefing: tone, audience, purpose (Optimisation).'))}</p>
+                <div class="st-site"><input type="checkbox" class="checkbox" id="st-review-optimisation"><label for="st-review-optimisation">${esc(t('Optimise your review'))}</label></div>
+                <p class="st-hint">${esc(t('A more detailed review with stylistic fixes.'))}</p>
                 <div class="st-review-briefing-field hidden">
-                    <p class="st-label"><label for="st-review-briefing">${esc(t('Briefing for the expert'))}</label></p>
-                    <textarea id="st-review-briefing" class="text fullwidth" rows="3" maxlength="2000"></textarea>
+                    <label for="st-review-briefing" class="visually-hidden">${esc(t('Briefing'))}</label>
+                    <textarea id="st-review-briefing" class="text fullwidth" rows="3" maxlength="2000" placeholder="${esc(t('Brief your reviewer on your tone, audience or brand voice'))}"></textarea>
                 </div>
                 <div class="st-review-result" aria-live="polite"></div>`;
             panel.querySelectorAll('input, select, textarea, button').forEach((el) => el.setAttribute('form', 'supertext-no-form'));
@@ -323,7 +323,7 @@
                     return;
                 }
                 if (optimisation.checked && !briefing.value.trim()) {
-                    result.innerHTML = `<p class="st-hint">${esc(t('Write a briefing for the expert: Optimisation needs one.'))}</p>`;
+                    result.innerHTML = `<p class="st-hint">${esc(t('Write a briefing for your reviewer: an optimised review needs one.'))}</p>`;
                     return;
                 }
                 result.innerHTML = '<div class="supertext-loading"><span class="spinner"></span></div>';
@@ -338,9 +338,7 @@
                     if (mine !== request) return;
                     const total = money(quote.currency, quote.total);
                     result.innerHTML = `
-                        <p class="st-label">${esc(quote.serviceLabel)} · ${esc(t('{count} words', { count: quote.wordCount }))}</p>
-                        <ul class="st-results">${quote.sites.map((s) => `<li>${esc(t('{site}: {price}, by {date}', { site: s.site, price: money(quote.currency, s.price), date: day(s.due) }))}</li>`).join('')}</ul>
-                        ${quote.sites.length > 1 ? `<p><strong>${esc(t('Total: {price}', { price: total }))}</strong></p>` : ''}
+                        ${quoteTable(quote, optimisation.checked, false)}
                         <p class="st-hint">${esc(t('Ordering places a paid order with Supertext.'))}</p>
                         <button type="button" class="btn submit st-review-place">${esc(t('Order'))}</button>
                         <ul class="st-results st-order-results" aria-live="polite"></ul>`;
@@ -415,6 +413,23 @@
     function money(symbol, price) {
         const amount = Number(price).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         return symbol ? `${symbol} ${amount}` : amount;
+    }
+
+    /**
+     * The price of an expert review as a table: language, price and expected delivery per site,
+     * and the total in the footer when there is more than one site.
+     */
+    function quoteTable(quote, optimised, withItems) {
+        const rows = quote.sites.map((s) => `<tr>
+            <td>${esc(s.site)}${withItems ? ` <span class="light">${esc(t('{count, plural, =1{one item} other{# items}}', { count: s.items }))}</span>` : ''}</td>
+            <td class="st-num">${esc(money(quote.currency, s.price))}</td>
+            <td class="light">${esc(day(s.due))}</td></tr>`).join('');
+        const total = quote.sites.length > 1 ? `<tfoot><tr><th>${esc(t('Total'))}</th><th class="st-num">${esc(money(quote.currency, quote.total))}</th><td></td></tr></tfoot>` : '';
+        return `<p class="st-label"><strong>${esc(t(optimised ? 'Expert review, optimised' : 'Expert review'))}</strong> <span class="light">· ${esc(t('{count} words', { count: quote.wordCount }))}</span></p>
+            <table class="st-quote">
+                <thead><tr><th>${esc(t('Language'))}</th><th class="st-num">${esc(t('Price'))}</th><th>${esc(t('Delivered by'))}</th></tr></thead>
+                <tbody>${rows}</tbody>${total}
+            </table>`;
     }
 
     function day(value) {
@@ -594,12 +609,12 @@
                         <p class="light">${esc(t('Off: sites that already have their own text are skipped.'))}</p>
                         <p class="light">${esc(t('Translated in the background.'))}</p>
                     </div>
-                    <div class="st-bulk-review-options hidden" style="margin-top: 14px; max-width: 460px;">
-                        <div><input type="checkbox" class="checkbox" id="st-bulk-optimisation"><label for="st-bulk-optimisation">${esc(t('Optimisation'))}</label></div>
-                        <p class="light">${esc(t('Off: the expert checks and corrects the translation (Verification). On: they work to your briefing: tone, audience, purpose (Optimisation).'))}</p>
+                    <div class="st-bulk-review-options hidden" style="margin: 10px 0 0 24px; max-width: 460px;">
+                        <div><input type="checkbox" class="checkbox" id="st-bulk-optimisation"><label for="st-bulk-optimisation">${esc(t('Optimise your review'))}</label></div>
+                        <p class="light st-optimise-hint">${esc(t('A more detailed review with stylistic fixes.'))}</p>
                         <div class="st-bulk-briefing hidden">
-                            <p class="st-label"><label for="st-bulk-briefing">${esc(t('Briefing for the expert'))}</label></p>
-                            <textarea id="st-bulk-briefing" class="text fullwidth" rows="3" maxlength="2000"></textarea>
+                            <label for="st-bulk-briefing" class="visually-hidden">${esc(t('Briefing'))}</label>
+                            <textarea id="st-bulk-briefing" class="text fullwidth" rows="3" maxlength="2000" placeholder="${esc(t('Brief your reviewer on your tone, audience or brand voice'))}"></textarea>
                         </div>
                         <div class="st-bulk-price" aria-live="polite" style="margin-top: 10px;"></div>
                     </div>
@@ -639,7 +654,7 @@
                 if (items.length > MAX_REVIEW_ITEMS) { price.innerHTML = `<p class="light">${esc(t('Select at most {max} items for an expert review.', { max: MAX_REVIEW_ITEMS }))}</p>`; return; }
                 const optimisation = $('#st-bulk-optimisation').checked;
                 const briefing = $('#st-bulk-briefing').value;
-                if (optimisation && !briefing.trim()) { price.innerHTML = `<p class="light">${esc(t('Write a briefing for the expert: Optimisation needs one.'))}</p>`; return; }
+                if (optimisation && !briefing.trim()) { price.innerHTML = `<p class="light">${esc(t('Write a briefing for your reviewer: an optimised review needs one.'))}</p>`; return; }
                 price.innerHTML = `<p class="light"><span class="spinner"></span> ${esc(t('Getting the price…'))}</p>`;
                 let quote;
                 try {
@@ -656,11 +671,8 @@
                 if (mine !== generation) return;
                 // One order per language: all items in one file, so Supertext's minimum per order applies once.
                 price.innerHTML = quote.token ? `
-                    <p class="st-label">${esc(quote.serviceLabel)} · ${esc(t('{count} words', { count: quote.wordCount }))}</p>
-                    <ul>${quote.sites.map((s) => `<li>${esc(t('{site}: {price}, by {date}', { site: s.site, price: money(quote.currency, s.price), date: day(s.due) }))} <span class="light">(${esc(t('{count, plural, =1{one item} other{# items}}', { count: s.items }))})</span></li>`).join('')}</ul>
-                    <p>${esc(t('{count, plural, =1{One order} other{# orders}}: one per language, with all items.', { count: quote.sites.length }))}</p>
-                    <p><strong>${esc(t('Total: {price}', { price: money(quote.currency, quote.total) }))}</strong></p>
-                    <p class="light">${esc(t('Ordering places a paid order with Supertext.'))}</p>` : `<p>${esc(t('Nothing can be ordered for the selected items.'))}</p>`;
+                    ${quoteTable(quote, optimisation, true)}
+                    <p class="light">${esc(t('{count, plural, =1{One order} other{# orders}}: one per language, with all items.', { count: quote.sites.length }))} ${esc(t('Ordering places a paid order with Supertext.'))}</p>` : `<p>${esc(t('Nothing can be ordered for the selected items.'))}</p>`;
                 if (quote.skipped?.length) {
                     price.insertAdjacentHTML('beforeend', `<p class="st-label">${esc(t('Not included:'))}</p><ul class="light">${quote.skipped.map((s) => `<li>${esc([s.title, s.site].filter(Boolean).join(', '))}: ${esc(s.message)}</li>`).join('')}</ul>`);
                 }

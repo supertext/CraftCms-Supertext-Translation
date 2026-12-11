@@ -76,7 +76,7 @@ class ReviewsController extends Controller
         $optimisation = (bool) $this->request->getBodyParam('optimisation', false);
         $briefing = $optimisation ? trim((string) $this->request->getBodyParam('briefing', '')) : '';
         if ($optimisation && $briefing === '') {
-            return $this->asFailure(Craft::t('supertext-translation', 'Write a briefing for the expert: Optimisation needs one.'));
+            return $this->asFailure(Craft::t('supertext-translation', 'Write a briefing for your reviewer: an optimised review needs one.'));
         }
 
         try {
@@ -107,7 +107,7 @@ class ReviewsController extends Controller
         $optimisation = (bool) $this->request->getBodyParam('optimisation', false);
         $briefing = $optimisation ? trim((string) $this->request->getBodyParam('briefing', '')) : '';
         if ($optimisation && $briefing === '') {
-            return $this->asFailure(Craft::t('supertext-translation', 'Write a briefing for the expert: Optimisation needs one.'));
+            return $this->asFailure(Craft::t('supertext-translation', 'Write a briefing for your reviewer: an optimised review needs one.'));
         }
 
         try {

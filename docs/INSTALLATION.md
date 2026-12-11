@@ -153,7 +153,7 @@ How it works:
 
 ## Expert review
 
-With **Classic API** off (the platform API, see [API key](#api-key)), editors can order an **expert review** from the Supertext box, where a Supertext expert checks and corrects the AI translation (*Order expert review*): Supertext's *Verification*, or *Optimisation* when they tick it and write a briefing. It uses the same **workspace key** as AI translation; nothing else to set up. **Every review costs money**: it is charged to the workspace.
+With **Classic API** off (the platform API, see [API key](#api-key)), editors can order an **expert review** from the Supertext box, where a Supertext expert checks and corrects the AI translation (*Order expert review*): Supertext's *Verification*, or *Optimisation* when they tick **Optimise your review** and write a briefing. It uses the same **workspace key** as AI translation; nothing else to set up. **Every review costs money**: it is charged to the workspace.
 
 - Editors need the permission **Order professional translations (paid)** (see [Permissions](#permissions)), like for professional translations.
 - The section appears only while *Classic API* is off and a key is set. *Order professional translation* is hidden then (it needs the Classic API); professional translations already ordered still come back and stay on the *History* tab. Turning *Classic API* on again hides it; reviews already ordered are still listed on the *History* tab, and are written once it is off again (or with *Update status*, which then says the platform API is needed).

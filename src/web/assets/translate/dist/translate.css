@@ -29,3 +29,13 @@
 .supertext-box.supertext-below { max-width: 420px; margin: 24px 0 0; border: 1px solid var(--hairline-color, #e3e5e8); border-radius: var(--large-border-radius, 5px); background: var(--gray-050, #f3f7fc); }
 .supertext-box.supertext-below legend { padding: 10px 12px 0; }
 .supertext-body .st-order-history { margin: 0 0 10px; font-size: 13px; }
+/* Expert review: the price per language as a small table (box and index dialog). */
+.st-quote { width: 100%; margin: 6px 0 10px; border-collapse: collapse; font-size: 13px; }
+.st-quote th, .st-quote td { padding: 5px 0 5px 16px; text-align: left; border-bottom: 1px solid var(--hairline-color, #e3e5e8); }
+.st-quote th:first-child, .st-quote td:first-child { padding-left: 0; }
+.st-quote thead th { color: var(--light-text-color, #606d7b); font-size: 12px; font-weight: 600; }
+.st-quote .st-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.st-quote tfoot th, .st-quote tfoot td { border-bottom: 0; border-top: 2px solid var(--hairline-color, #e3e5e8); }
+.st-quote tbody tr:last-child td { border-bottom: 0; }
+.st-quote td.light { white-space: nowrap; }
+.supertext-bulk .st-bulk-review-options .st-optimise-hint { margin: 2px 0 8px 24px; }
