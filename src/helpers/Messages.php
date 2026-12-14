@@ -18,6 +18,10 @@ final class Messages
 {
     public const SIGNUP_URL = 'https://www.supertext.com/person/en/account/signin';
     public const API_KEY_URL = 'https://www.supertext.com/en/integrations/api';
+    /** Where platform API (API v2) workspace keys are made: platform.supertext.com → Settings → Integrations → API keys. */
+    /** Where platform API accounts are created. */
+    public const PLATFORM_SIGNUP_URL = 'https://platform.supertext.com/en/signup';
+    public const PLATFORM_KEY_URL = 'https://platform.supertext.com/en/settings/integrations';
 
     public static function of(\Throwable $e): string
     {
@@ -25,7 +29,7 @@ final class Messages
             return $e->getMessage();
         }
 
-        $params = $e->args + ['signupUrl' => self::SIGNUP_URL, 'url' => self::API_KEY_URL];
+        $params = $e->args + ['signupUrl' => self::signupUrl(), 'url' => self::keyUrl()];
         $text = match ($e->reason) {
             'no_file_id' => Craft::t('supertext-translation', 'Supertext did not return a file id.'),
             'translation_failed' => Craft::t('supertext-translation', 'Supertext could not translate the document.'),
@@ -44,7 +48,9 @@ final class Messages
             'no_document_id' => Craft::t('supertext-translation', 'Supertext did not return a document id for the uploaded file.'),
             'no_order_id' => Craft::t('supertext-translation', 'Supertext did not confirm the order.'),
             'unreachable' => Craft::t('supertext-translation', 'Could not reach Supertext: {0}', $params),
-            'auth_failed' => Craft::t('supertext-translation', 'Authentication failed. Please check the Supertext API key. No Supertext account yet? Create one at {signupUrl}. Generate your API key at {url} (requires the Admin role).', $params),
+            'auth_failed' => self::classic()
+                ? Craft::t('supertext-translation', 'Authentication failed. Please check the Supertext API key. No Supertext account yet? Create one at {signupUrl}. Generate your API key at {url} (requires the Admin role).', $params)
+                : Craft::t('supertext-translation', 'Authentication failed. Please check the Supertext platform API key. No Supertext account yet? Create one at {signupUrl}. Generate your key at {url} (Settings → Integrations → API keys).', $params),
             'invalid_language_pair' => Craft::t('supertext-translation', 'Supertext does not support this language pair ({0} → {1}). Check the language codes in the plugin settings.', $params),
             'not_found' => Craft::t('supertext-translation', 'The requested Supertext resource was not found.'),
             'too_large' => Craft::t('supertext-translation', 'The content is too large for Supertext to translate in one go.'),
@@ -70,10 +76,20 @@ final class Messages
     public static function keyCheck(KeyCheck $check): string
     {
         $links = [
-            'signupUrl' => self::SIGNUP_URL,
-            'apiKeyUrl' => self::API_KEY_URL,
+            'signupUrl' => self::signupUrl(),
+            'apiKeyUrl' => self::keyUrl(),
             'status' => (string) ($check->httpStatus ?? ''),
         ];
+
+        if (!self::classic()) {
+            return match ($check->status) {
+                KeyCheck::OK => Craft::t('supertext-translation', 'API key checked: the connection to Supertext works.'),
+                KeyCheck::INVALID => Craft::t('supertext-translation', 'Supertext rejected the API key. Check that you copied the whole key, or generate a new one at <a href="{apiKeyUrl}" target="_blank" rel="noopener">platform.supertext.com → Settings → Integrations → API keys</a>. No Supertext account yet? Create one at <a href="{signupUrl}" target="_blank" rel="noopener">platform.supertext.com</a>.', $links),
+                KeyCheck::MISSING => Craft::t('supertext-translation', 'No API key is set yet. No Supertext account yet? Create one at <a href="{signupUrl}" target="_blank" rel="noopener">platform.supertext.com</a>. Generate your key at <a href="{apiKeyUrl}" target="_blank" rel="noopener">platform.supertext.com → Settings → Integrations → API keys</a>.', $links),
+                KeyCheck::UNREACHABLE => Craft::t('supertext-translation', 'The API key couldn\'t be checked because Supertext can\'t be reached. The settings are saved; check again later.'),
+                default => Craft::t('supertext-translation', 'The API key couldn\'t be checked: Supertext answered with an error ({status}). The settings are saved; check again later.', $links),
+            };
+        }
 
         return match ($check->status) {
             KeyCheck::OK => Craft::t('supertext-translation', 'API key checked: the connection to Supertext works.'),
@@ -116,9 +132,36 @@ final class Messages
 
     public static function noApiKey(): string
     {
+        if (!self::classic()) {
+            return Craft::t('supertext-translation', 'No Supertext platform API key is configured. Set it in the plugin settings (usually as $SUPERTEXT_API_KEY_V2). No Supertext account yet? Create one at {signupUrl}. Generate your key at {url} (Settings → Integrations → API keys).', [
+                'signupUrl' => self::PLATFORM_SIGNUP_URL,
+                'url' => self::PLATFORM_KEY_URL,
+            ]);
+        }
+
         return Craft::t('supertext-translation', 'No Supertext API key is configured. Set it in the plugin settings (usually as $SUPERTEXT_API_KEY). No Supertext account yet? Create one at {signupUrl}. Generate your API key at {url} (requires the Admin role).', [
             'signupUrl' => self::SIGNUP_URL,
             'url' => self::API_KEY_URL,
         ]);
+    }
+
+    /** Where the key in use is generated: supertext.com for the Classic API, platform.supertext.com for the platform API. */
+    public static function keyUrl(): string
+    {
+        return self::classic() ? self::API_KEY_URL : self::PLATFORM_KEY_URL;
+    }
+
+    /** Where an account is created: supertext.com for the Classic API, platform.supertext.com for the platform API. */
+    public static function signupUrl(): string
+    {
+        return self::classic() ? self::SIGNUP_URL : self::PLATFORM_SIGNUP_URL;
+    }
+
+    /** Whether the plugin uses the Classic API (the setting *Classic API*); true when the plugin isn't loaded (tests). */
+    private static function classic(): bool
+    {
+        $plugin = \supertext\crafttranslation\Plugin::getInstance();
+
+        return $plugin === null || $plugin->getSettings()->classicApi;
     }
 }

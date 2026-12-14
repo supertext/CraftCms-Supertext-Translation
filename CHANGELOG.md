@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The platform API's key links point to where workspace keys are made, [platform.supertext.com → Settings → Integrations → API keys](https://platform.supertext.com/en/settings/integrations): the *Platform API key* field, the *Classic API* switch and, with *Classic API* off, the "no API key", "authentication failed" and API key check messages (in all four languages). There, "No Supertext account yet?" links to [platform.supertext.com](https://platform.supertext.com/en/signup) too.
 ### Added
 
 - **Expert review**, as on Supertext's platform: the option *Optimise your review* ("A more detailed review with stylistic fixes.") replaces the *Optimisation* checkbox, with the briefing box "Brief your reviewer on your tone, audience or brand voice" and indented under *Expert review*; the price per language is a table with price, delivery and total. Ticking *Optimise your review* keeps the price on screen; the new one comes as soon as the briefing has text, and the old one stays visible, dimmed, until it arrives.

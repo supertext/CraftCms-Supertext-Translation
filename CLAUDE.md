@@ -20,6 +20,7 @@ Everywhere an administrator enters or is told about the API key — the settings
 
 - Create a Supertext account (or log in): https://www.supertext.com/person/en/account/signin
 - Generate the AI API key: https://www.supertext.com/en/integrations/api (supertext.com → Integrations → API; requires the **Admin** role)
+- Platform API (API v2, *Classic API* off): workspace keys are generated at https://platform.supertext.com/en/settings/integrations (platform.supertext.com → Settings → Integrations → API keys). Wherever the platform API key is entered or rejected (the *Platform API key* field, the messages with *Classic API* off, the docs), link there instead (`Messages::PLATFORM_KEY_URL`, `Messages::keyUrl()`), and the account link to https://platform.supertext.com/en/signup (`Messages::PLATFORM_SIGNUP_URL`, `Messages::signupUrl()`).
 
 Wording: "No Supertext account yet? Create one at supertext.com. Generate your API key at supertext.com → Integrations → API (requires the Admin role)." In the UI, links open in a new tab (`target="_blank" rel="noopener"`); where the CMS shows plain text only, use the bare URLs. New screens or messages that mention the key get the links too.
 

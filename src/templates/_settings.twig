@@ -4,7 +4,7 @@
 
 {{ forms.lightswitchField({
     label: 'Classic API'|t('supertext-translation'),
-    instructions: 'On: Supertext\'s classic API, with an API key from supertext.com → Integrations → API. Off: Supertext\'s new platform API, with a workspace key (it starts with `st_live_`).'|t('supertext-translation'),
+    instructions: 'On: Supertext\'s classic API, with an API key from supertext.com → Integrations → API. Off: Supertext\'s new platform API, with a workspace key (it starts with `st_live_`) from platform.supertext.com → Settings → Integrations → API keys.'|t('supertext-translation'),
     id: 'classicApi',
     name: 'classicApi',
     on: settings.classicApi,
@@ -33,7 +33,10 @@
 
 {{ forms.autosuggestField({
     label: 'Platform API key'|t('supertext-translation'),
-    instructions: 'A workspace key (it starts with `st_live_`). Use an environment variable such as `$SUPERTEXT_API_KEY_V2` so the key stays out of the project config. With Supertext API set to Staging or Testing, the same variable with `_STAGING` or `_TESTING` at the end is used if it exists (`$SUPERTEXT_API_KEY_V2_STAGING`). If it is empty, the classic API key is used.'|t('supertext-translation'),
+    instructions: 'A workspace key (it starts with `st_live_`). No Supertext account yet? <a href="{platformSignupUrl}" target="_blank" rel="noopener">Create one at platform.supertext.com</a>. Generate it at <a href="{platformKeyUrl}" target="_blank" rel="noopener">platform.supertext.com → Settings → Integrations → API keys</a>. Use an environment variable such as `$SUPERTEXT_API_KEY_V2` so the key stays out of the project config. With Supertext API set to Staging or Testing, the same variable with `_STAGING` or `_TESTING` at the end is used if it exists (`$SUPERTEXT_API_KEY_V2_STAGING`). If it is empty, the classic API key is used.'|t('supertext-translation', {
+        platformSignupUrl: 'https://platform.supertext.com/en/signup',
+        platformKeyUrl: 'https://platform.supertext.com/en/settings/integrations',
+    }),
     id: 'apiKeyV2',
     name: 'apiKeyV2',
     value: settings.apiKeyV2,

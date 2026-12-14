@@ -46,7 +46,7 @@ Details: [user guide](docs/USER_GUIDE.md#translate-with-a-file-xliff-or-html).
 | [User guide](docs/USER_GUIDE.md) | Editors: translating, reviewing, overwriting, bulk translation, what gets translated |
 | [Developer guide](docs/DEVELOPER.md) | Architecture, API protocol, local development, tests, demo deployment, releases |
 
-Quick start (you need a [Supertext account](https://www.supertext.com/person/en/account/signin) and an API key from [supertext.com → Integrations → API](https://www.supertext.com/en/integrations/api), which requires the Admin role):
+Quick start (you need a [Supertext account](https://www.supertext.com/person/en/account/signin) and an API key from [supertext.com → Integrations → API](https://www.supertext.com/en/integrations/api), which requires the Admin role; for the platform API, with *Classic API* off, a workspace key from [platform.supertext.com → Settings → Integrations → API keys](https://platform.supertext.com/en/settings/integrations)):
 
 ```bash
 composer config repositories.supertext vcs https://github.com/Supertext/CraftCms-Supertext-Translation

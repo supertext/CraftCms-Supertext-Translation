@@ -98,7 +98,7 @@ class TranslateController extends Controller
         $check = $result['check'];
         $text = strip_tags(Messages::keyCheck($check));
         if (\in_array($check->status, [KeyCheck::INVALID, KeyCheck::MISSING], true)) {
-            $text .= ' (' . Messages::SIGNUP_URL . ', ' . Messages::API_KEY_URL . ')';
+            $text .= ' (' . Messages::signupUrl() . ', ' . Messages::keyUrl() . ')';
         }
         $ok = $check->status === KeyCheck::OK;
         $this->stdout('Supertext Translation ' . $plugin->getVersion() . ', API ' . $plugin->getSettings()->getBaseUrl() . "\n");
