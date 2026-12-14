@@ -282,6 +282,11 @@
         const panel = details.querySelector('.st-review-body');
         let loaded = false;
 
+        // One language choice for the whole box: the *Into* list above (AI translation) also picks the
+        // languages of the expert review. Sites with an open review are left out.
+        const shared = [...body.querySelectorAll('.st-site input[id^="st-site-"]')];
+        let rendered = null;
+        shared.forEach((b) => b.addEventListener('change', () => rendered?.()));
         const render = (data, placed = '') => {
             const open = new Set(data.reviews.filter((r) => r.open).map((r) => r.siteId));
             const list = `${placed}${data.reviews.length ? `
@@ -289,13 +294,17 @@
             panel.innerHTML = `
                 ${list}
                 <p class="st-hint">${esc(t('Supertext translates the saved version of this site with AI, and a Supertext expert checks and corrects the translation. When the review is delivered, it is written into the site.'))}</p>
+                ${shared ? `
+                <p class="st-hint">${esc(t('For the languages ticked under Into above.'))}</p>
+                ${targets.filter((s) => open.has(s.id)).map((s) => `
+                    <div class="st-site"><span>${esc(s.name)} <code>${esc(s.language)}</code></span> <span class="st-chip">${esc(t('In review'))}</span></div>`).join('')}` : `
                 <p class="st-label">${esc(t('Into'))}</p>
                 ${targets.map((s) => `
                     <div class="st-site">
                         <input type="checkbox" class="checkbox st-review-site" id="st-review-${s.id}" value="${s.id}" ${open.has(s.id) ? 'disabled' : 'checked'}>
                         <label for="st-review-${s.id}">${esc(s.name)} <code>${esc(s.language)}</code></label>
                         ${open.has(s.id) ? `<span class="st-chip">${esc(t('In review'))}</span>` : ''}
-                    </div>`).join('')}
+                    </div>`).join('')}`}
                 <p class="st-label">${esc(t('Service'))}</p>
                 <div class="st-site"><input type="checkbox" class="checkbox" id="st-review-optimisation"><label for="st-review-optimisation">${esc(t('Optimise your review'))}</label></div>
                 <p class="st-hint">${esc(t('A more detailed review with stylistic fixes.'))}</p>
@@ -310,7 +319,9 @@
             const optimisation = panel.querySelector('#st-review-optimisation');
             const briefingField = panel.querySelector('.st-review-briefing-field');
             const result = panel.querySelector('.st-review-result');
-            const sites = () => [...panel.querySelectorAll('.st-review-site:checked')].map((b) => Number(b.value));
+            const sites = () => shared.length
+                ? shared.filter((b) => b.checked).map((b) => Number(b.value)).filter((id) => !open.has(id))
+                : [...panel.querySelectorAll('.st-review-site:checked')].map((b) => Number(b.value));
             // The price is shown right away (a quote costs nothing) and again after every change of the
             // sites or the briefing; only the latest request's answer is shown.
             let request = 0;
@@ -323,8 +334,8 @@
                     return;
                 }
                 if (optimisation.checked && !briefing.value.trim()) {
-                    // Wait for the briefing: the current price stays visible, only ordering waits.
-                    result.querySelector('.st-review-place')?.setAttribute('disabled', '');
+                    // No price without the briefing: a price shown from before would be for other choices.
+                    result.innerHTML = `<p class="st-hint">${esc(t('Enter the briefing to get the price.'))}</p>`;
                     return;
                 }
                 if (result.querySelector('.st-quote')) {
@@ -404,6 +415,7 @@
                 quote();
             });
             panel.querySelectorAll('.st-review-site').forEach((b) => b.addEventListener('change', () => { clearTimeout(timer); quote(); }));
+            rendered = () => { clearTimeout(timer); quote(); };
             quote();
         };
 
@@ -664,8 +676,8 @@
                 if (items.length > MAX_REVIEW_ITEMS) { price.innerHTML = `<p class="light">${esc(t('Select at most {max} items for an expert review.', { max: MAX_REVIEW_ITEMS }))}</p>`; return; }
                 const optimisation = $('#st-bulk-optimisation').checked;
                 const briefing = $('#st-bulk-briefing').value;
-                // Wait for the briefing: the current price stays visible, only ordering waits.
-                if (optimisation && !briefing.trim()) return;
+                // No price without the briefing: a price shown from before would be for other choices.
+                if (optimisation && !briefing.trim()) { price.innerHTML = `<p class="light">${esc(t('Enter the briefing to get the price.'))}</p>`; return; }
                 if (price.querySelector('.st-quote')) {
                     price.classList.add('st-updating');
                 } else {

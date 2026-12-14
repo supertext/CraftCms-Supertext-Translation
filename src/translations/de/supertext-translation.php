@@ -258,6 +258,8 @@ return [
     'Order expert review' => 'Expertenprüfung bestellen',
     'Supertext translates the saved version of this site with AI, and a Supertext expert checks and corrects the translation. When the review is delivered, it is written into the site.' => 'Supertext übersetzt die gespeicherte Version dieser Website mit KI, und ein Sprachprofi von Supertext prüft und korrigiert die Übersetzung. Sobald die Prüfung geliefert ist, wird sie in die Website geschrieben.',
     'ordered, in review' => 'bestellt, in Prüfung',
+    'For the languages ticked under Into above.' => 'Für die Sprachen, die oben unter In angekreuzt sind.',
+    'Enter the briefing to get the price.' => 'Geben Sie das Briefing ein, um den Preis zu sehen.',
     'In review' => 'In Prüfung',
     'Expert reviews' => 'Expertenprüfungen',
     'Professional translations' => 'Professionelle Übersetzungen',
