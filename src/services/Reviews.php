@@ -58,6 +58,9 @@ class Reviews extends Component
 
     private const QUOTE_TTL = 3600;
 
+    /** Briefing used to price Optimisation before the reviewer's briefing is written (the text doesn't change the price). */
+    public const QUOTE_BRIEFING = 'Optimisation';
+
     /** Public: Supertext's webhook for reviewed translations (see actionWebhook()). */
     public const WEBHOOK_ACTION = 'supertext-translation/reviews/webhook';
 
@@ -325,6 +328,10 @@ class Reviews extends Component
         $quote = preg_match('/^[A-Za-z0-9]{32}$/', $token) ? $cache->get('supertext-review-quote:' . $token) : false;
         if (!\is_array($quote) || (int) $quote['userId'] !== (int) $user->id) {
             throw new SupertextException(Craft::t('supertext-translation', 'The price is no longer valid. Get a new price.'));
+        }
+        // Optimisation may have been priced before the briefing was written: the order needs it.
+        if ($quote['briefing'] !== null && SupertextClient::briefing($briefing) === null) {
+            throw new SupertextException(Craft::t('supertext-translation', 'Write a briefing for your reviewer: an optimised review needs one.'));
         }
         // One order per quote: a second click must not order again.
         $cache->delete('supertext-review-quote:' . $token);

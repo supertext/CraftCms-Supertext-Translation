@@ -333,11 +333,6 @@
                     result.innerHTML = `<p class="st-hint">${esc(t('Choose at least one site.'))}</p>`;
                     return;
                 }
-                if (optimisation.checked && !briefing.value.trim()) {
-                    // No price without the briefing: a price shown from before would be for other choices.
-                    result.innerHTML = `<p class="st-hint">${esc(t('Enter the briefing to get the price.'))}</p>`;
-                    return;
-                }
                 if (result.querySelector('.st-quote')) {
                     result.classList.add('st-updating');
                 } else {
@@ -363,6 +358,13 @@
                     const place = result.querySelector('.st-review-place');
                     let armed = false;
                     place.addEventListener('click', async () => {
+                        const list = result.querySelector('.st-order-results');
+                        if (optimisation.checked && !briefing.value.trim()) {
+                            list.innerHTML = `<li class="error">${esc(t('Write a briefing for your reviewer: an optimised review needs one.'))}</li>`;
+                            briefing.focus();
+                            return;
+                        }
+                        list.innerHTML = '';
                         // Two clicks: the first one shows the price on the button.
                         if (!armed) {
                             armed = true;
@@ -371,7 +373,6 @@
                         }
                         place.classList.add('loading');
                         place.disabled = true;
-                        const list = result.querySelector('.st-order-results');
                         try {
                             const response = (await Craft.sendActionRequest('POST', 'supertext-translation/reviews/place', {
                                 data: { token: quote.token, briefing: optimisation.checked ? briefing.value : '' },
@@ -397,20 +398,12 @@
                     }
                 }
             };
-            // The price depends on whether there is a briefing, not on its text. Ticking *Optimise your
-            // review* keeps the current price on screen; the new one is asked for as soon as the briefing
-            // has text (and again only when it becomes empty or filled). The order sends the final text.
+            // The briefing's text doesn't change the price, so ticking *Optimise your review* asks for the
+            // Optimisation price right away (the server prices it with a stand-in briefing until there is
+            // one) and typing asks for nothing. The order sends the final text and needs one.
             optimisation.addEventListener('change', () => {
                 briefingField.classList.toggle('hidden', !optimisation.checked);
                 if (optimisation.checked) briefing.focus();
-                clearTimeout(timer);
-                quote();
-            });
-            let hadBriefing = false;
-            briefing.addEventListener('input', () => {
-                const has = briefing.value.trim() !== '';
-                if (has === hadBriefing) return;
-                hadBriefing = has;
                 clearTimeout(timer);
                 quote();
             });
@@ -548,6 +541,13 @@
                     place.addEventListener('click', async () => {
                         const delivery = chosen();
                         if (!delivery) return;
+                        const list = result.querySelector('.st-order-results');
+                        if (optimisation.checked && !briefing.value.trim()) {
+                            list.innerHTML = `<li class="error">${esc(t('Write a briefing for your reviewer: an optimised review needs one.'))}</li>`;
+                            briefing.focus();
+                            return;
+                        }
+                        list.innerHTML = '';
                         // Two clicks: the first one shows the price on the button.
                         if (!armed) {
                             armed = true;
@@ -556,7 +556,6 @@
                         }
                         place.classList.add('loading');
                         place.disabled = true;
-                        const list = result.querySelector('.st-order-results');
                         try {
                             const response = (await Craft.sendActionRequest('POST', 'supertext-translation/orders/place', {
                                 data: { token: quote.token, deliveryId: delivery.id },
@@ -676,8 +675,6 @@
                 if (items.length > MAX_REVIEW_ITEMS) { price.innerHTML = `<p class="light">${esc(t('Select at most {max} items for an expert review.', { max: MAX_REVIEW_ITEMS }))}</p>`; return; }
                 const optimisation = $('#st-bulk-optimisation').checked;
                 const briefing = $('#st-bulk-briefing').value;
-                // No price without the briefing: a price shown from before would be for other choices.
-                if (optimisation && !briefing.trim()) { price.innerHTML = `<p class="light">${esc(t('Enter the briefing to get the price.'))}</p>`; return; }
                 if (price.querySelector('.st-quote')) {
                     price.classList.add('st-updating');
                 } else {
@@ -733,15 +730,7 @@
                 if (e.target.checked) $('#st-bulk-briefing').focus();
                 reprice();
             });
-            // As in the box: a new price as soon as the briefing has text, and when it becomes empty again.
-            let hadBriefing = false;
-            $('#st-bulk-briefing').addEventListener('input', (e) => {
-                const has = e.target.value.trim() !== '';
-                if (has === hadBriefing) return;
-                hadBriefing = has;
-                clearTimeout(timer);
-                reprice();
-            });
+            // As in the box: the briefing's text doesn't change the price, so typing asks for nothing.
             $('.st-bulk-cancel').addEventListener('click', () => modal.hide());
 
             form.addEventListener('submit', async (e) => {
@@ -755,6 +744,11 @@
                     return;
                 }
                 if (!priced) return;
+                if ($('#st-bulk-optimisation').checked && !$('#st-bulk-briefing').value.trim()) {
+                    showError(t('Write a briefing for your reviewer: an optimised review needs one.'));
+                    $('#st-bulk-briefing').focus();
+                    return;
+                }
                 // Two clicks: the first one shows the total on the button.
                 if (!armed) {
                     armed = true;

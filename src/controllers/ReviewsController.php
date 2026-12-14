@@ -76,7 +76,10 @@ class ReviewsController extends Controller
         $optimisation = (bool) $this->request->getBodyParam('optimisation', false);
         $briefing = $optimisation ? trim((string) $this->request->getBodyParam('briefing', '')) : '';
         if ($optimisation && $briefing === '') {
-            return $this->asFailure(Craft::t('supertext-translation', 'Write a briefing for your reviewer: an optimised review needs one.'));
+            // Supertext prices Optimisation only with a briefing, and its text doesn't change the price:
+            // quote with a stand-in so the price shows as soon as *Optimise your review* is ticked. The
+            // order needs the real briefing (Reviews::place()).
+            $briefing = Reviews::QUOTE_BRIEFING;
         }
 
         try {
@@ -107,7 +110,10 @@ class ReviewsController extends Controller
         $optimisation = (bool) $this->request->getBodyParam('optimisation', false);
         $briefing = $optimisation ? trim((string) $this->request->getBodyParam('briefing', '')) : '';
         if ($optimisation && $briefing === '') {
-            return $this->asFailure(Craft::t('supertext-translation', 'Write a briefing for your reviewer: an optimised review needs one.'));
+            // Supertext prices Optimisation only with a briefing, and its text doesn't change the price:
+            // quote with a stand-in so the price shows as soon as *Optimise your review* is ticked. The
+            // order needs the real briefing (Reviews::place()).
+            $briefing = Reviews::QUOTE_BRIEFING;
         }
 
         try {

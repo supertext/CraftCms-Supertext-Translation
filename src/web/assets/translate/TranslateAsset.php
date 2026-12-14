@@ -99,7 +99,6 @@ class TranslateAsset extends AssetBundle
         'ordered, in review',
         'In review',
         'For the languages ticked under Into above.',
-        'Enter the briefing to get the price.',
     ];
 
     public function init(): void
