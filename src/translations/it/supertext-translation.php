@@ -256,7 +256,6 @@ return [
     'The Supertext box on the edit pages shows only what is set up here: Translate (Supertext AI) with an API key, Order professional translation with the account email and Order API Key below (and the permission to order), Export for translation and Import translation (XLIFF or HTML files) only while neither is set.' => 'Il riquadro Supertext delle pagine di modifica mostra solo ciò che è configurato qui: «Traduci» (Supertext AI) con una chiave API, «Ordinare una traduzione professionale» con l’e-mail dell’account e l’Order API Key qui sotto (e l’autorizzazione a ordinare), «Esporta per la traduzione» e «Importa traduzione» (file XLIFF o HTML) solo finché nessuno dei due è configurato.',
     // Expert review (AI translation checked and corrected by a Supertext expert, platform API)
     'Order expert review' => 'Ordinare una revisione esperta',
-    'Supertext translates the saved version of this site with AI, and a Supertext expert checks and corrects the translation. When the review is delivered, it is written into the site.' => 'Supertext traduce con l’IA la versione salvata di questo sito, poi un o una linguista di Supertext controlla e corregge la traduzione. Appena la revisione è consegnata, viene scritta nel sito.',
     'ordered, in review' => 'ordinata, in revisione',
     'For the languages ticked under Into above.' => 'Per le lingue spuntate sopra sotto In.',
     'In review' => 'In revisione',

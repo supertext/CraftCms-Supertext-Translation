@@ -66,7 +66,6 @@ class TranslateAsset extends AssetBundle
         'Confirm paid order: {price}',
         'ordered (Supertext order {id})',
         'Order expert review',
-        'Supertext translates the saved version of this site with AI, and a Supertext expert checks and corrects the translation. When the review is delivered, it is written into the site.',
         'Optimise your review',
         'Briefing',
         'Brief your reviewer on your tone, audience or brand voice',

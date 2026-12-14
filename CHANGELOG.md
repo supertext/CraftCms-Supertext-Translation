@@ -4,6 +4,7 @@
 
 - Changed: in the Supertext box, **Order expert review** uses the languages ticked under **Into** at the top of the box (one choice for AI translation and the review) instead of its own list.
 - Fixed: with **Optimise your review** ticked and no briefing yet, the box and the bulk dialog showed the price from before (for example for fewer languages) after other choices changed. They now show the new price right away.
+- Changed: the expert review in the entry's Supertext box is described as in the bulk dialog: *A Supertext expert checks and corrects your translation*.
 - Changed: ticking **Optimise your review** shows its price right away, in the box and in the bulk dialog, before the briefing is written. The briefing is still needed to order.
 
 - The platform API's key links point to where workspace keys are made, [platform.supertext.com → Settings → Integrations → API keys](https://platform.supertext.com/en/settings/integrations): the *Platform API key* field, the *Classic API* switch and, with *Classic API* off, the "no API key", "authentication failed" and API key check messages (in all four languages). There, "No Supertext account yet?" links to [platform.supertext.com](https://platform.supertext.com/en/signup) too.

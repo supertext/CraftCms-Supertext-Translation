@@ -293,7 +293,7 @@
                 <p class="st-order-history"><a href="${esc(data.historyUrl)}">${esc(t('Order history'))}</a></p>` : ''}`;
             panel.innerHTML = `
                 ${list}
-                <p class="st-hint">${esc(t('Supertext translates the saved version of this site with AI, and a Supertext expert checks and corrects the translation. When the review is delivered, it is written into the site.'))}</p>
+                <p class="st-hint">${esc(t('A Supertext expert checks and corrects your translation'))}</p>
                 ${shared ? `
                 <p class="st-hint">${esc(t('For the languages ticked under Into above.'))}</p>
                 ${targets.filter((s) => open.has(s.id)).map((s) => `
