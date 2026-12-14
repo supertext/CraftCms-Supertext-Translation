@@ -541,13 +541,6 @@
                     place.addEventListener('click', async () => {
                         const delivery = chosen();
                         if (!delivery) return;
-                        const list = result.querySelector('.st-order-results');
-                        if (optimisation.checked && !briefing.value.trim()) {
-                            list.innerHTML = `<li class="error">${esc(t('Write a briefing for your reviewer: an optimised review needs one.'))}</li>`;
-                            briefing.focus();
-                            return;
-                        }
-                        list.innerHTML = '';
                         // Two clicks: the first one shows the price on the button.
                         if (!armed) {
                             armed = true;
@@ -556,6 +549,7 @@
                         }
                         place.classList.add('loading');
                         place.disabled = true;
+                        const list = result.querySelector('.st-order-results');
                         try {
                             const response = (await Craft.sendActionRequest('POST', 'supertext-translation/orders/place', {
                                 data: { token: quote.token, deliveryId: delivery.id },
