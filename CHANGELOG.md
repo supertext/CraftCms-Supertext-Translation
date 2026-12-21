@@ -21,6 +21,7 @@
 
 ### Changed
 
+- Version reports and the ping answer name the plugin by its slug, `craftcms-supertext-translation`: the GitHub repository name in lower case, the identifier Supertext uses for it everywhere (admin plane, platform-api, Plugin Health). It sent `CraftCms-Supertext-Translation` before; Plugin Health maps the old name, so the installation keeps its history. Requests to the Supertext API keep their User-Agent.
 - **Expert review:** typing the briefing no longer asks for a new price at every pause; the price changes only when the briefing becomes empty or filled, and the order takes the final text.
 - **Platform API key per environment:** with *Supertext API* on *Staging* (or *Testing*), the platform key `$SUPERTEXT_API_KEY_V2` is read from `SUPERTEXT_API_KEY_V2_STAGING` (`_TESTING`) when that variable exists; one field, no extra setting.
 - **Expert review for many items:** the index action's dialog offers *Supertext AI* or *Expert review* (platform API, permission to order). For an expert review it sends all selected items (up to 50) as **one order per language**, so Supertext's minimum per order applies once per language instead of once per item, shows each language's price and the total and what isn't included, and orders after a confirmation click. *Order*: migration `m261203_000000_review_batches` (column `batch`).

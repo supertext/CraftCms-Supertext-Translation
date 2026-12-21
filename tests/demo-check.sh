@@ -38,7 +38,7 @@ grep > /dev/null 'Version report to Supertext: sent' /tmp/check.log
 
 # Commando Center: the public ping (no login) and the reports, which never contain the key.
 ping=$(curl -s "http://127.0.0.1:$PORT/actions/supertext-translation/ping?challenge=ci-challenge-0123456789")
-test "$ping" = '{"ok":true,"plugin":"CraftCms-Supertext-Translation","challenge":"ci-challenge-0123456789"}'
+test "$ping" = '{"ok":true,"plugin":"craftcms-supertext-translation","challenge":"ci-challenge-0123456789"}'
 test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/actions/supertext-translation/ping?challenge=bad")" = 400
 # Professional translation: the orders table exists, and the public callback acts only on signed ReferenceData.
 test "$(sql "select count(*) from supertext_orders")" = "0"
@@ -49,7 +49,7 @@ test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/actions/s
 reports=$(curl -sf http://127.0.0.1:8765/reports)
 grep -qF '"event":"installed"' <<< "$reports"
 grep -qF '"event":"check"' <<< "$reports"
-grep -qF '"plugin":{"name":"CraftCms-Supertext-Translation"' <<< "$reports"
+grep -qF '"plugin":{"name":"craftcms-supertext-translation"' <<< "$reports"
 grep -qF '"system":{"name":"Craft CMS","version":"5.' <<< "$reports"
 grep -qF '"callback":{"url":"http://127.0.0.1:8080/actions/supertext-translation/ping"}' <<< "$reports"
 if grep -qF "$SUPERTEXT_API_KEY" <<< "$reports$logs"; then echo "The API key appeared in a report or the log"; exit 1; fi

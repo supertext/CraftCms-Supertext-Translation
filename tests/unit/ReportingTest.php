@@ -76,7 +76,7 @@ final class ReportingTest extends TestCase
         self::assertTrue($result->sent);
         [$report] = $this->reports();
         self::assertSame('https://craft.example.ch', $report['site_url']);
-        self::assertSame(['name' => 'CraftCms-Supertext-Translation', 'version' => '1.2.0'], $report['plugin']);
+        self::assertSame(['name' => 'craftcms-supertext-translation', 'version' => '1.2.0'], $report['plugin']);
         self::assertSame(['name' => 'Craft CMS', 'version' => '5.11.5'], $report['system']);
         self::assertSame('PHP', $report['runtime']['name']);
         self::assertSame(Supertext::SDK_VERSION, $report['sdk_version'], 'the bundled SDK');
@@ -214,7 +214,7 @@ final class ReportingTest extends TestCase
         $ok = Reporting::ping('abcdefghijklmnop1234', true);
         self::assertSame(200, $ok->status);
         self::assertSame(['Content-Type' => 'application/json', 'Cache-Control' => 'no-store'], $ok->headers);
-        self::assertSame('{"ok":true,"plugin":"CraftCms-Supertext-Translation","challenge":"abcdefghijklmnop1234"}', $ok->body);
+        self::assertSame('{"ok":true,"plugin":"craftcms-supertext-translation","challenge":"abcdefghijklmnop1234"}', $ok->body);
 
         self::assertSame(400, Reporting::ping('<script>', true)->status);
         self::assertSame(400, Reporting::ping(null, true)->status);
