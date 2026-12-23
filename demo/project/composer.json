@@ -5,7 +5,7 @@
   "license": "MIT",
   "require": {
     "craftcms/ckeditor": "^5.8",
-    "craftcms/cms": "~5.12.1",
+    "craftcms/cms": "~5.12.8",
     "supertext/craft-supertext-translation": "*@dev",
     "vlucas/phpdotenv": "^5.4.0"
   },
