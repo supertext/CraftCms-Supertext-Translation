@@ -321,7 +321,7 @@ vendor/bin/phpunit
 - `tests/unit/TranslationsTest.php`: every string passed to `Craft::t('supertext-translation', …)`, `|t('supertext-translation')` or listed in `TranslateAsset::MESSAGES` is in the German, French and Italian files (and nothing else is), with the same placeholders, tags and URLs; every `t()` in the edit-page JavaScript is in `TranslateAsset::MESSAGES`.
 - `tests/demo-check.sh` (CI): the demo image on PostgreSQL with the stand-in, started twice: demo accounts created once and never duplicated, no passwords in the log, the Editors group, `translate/check`, translation of the sample article into three sites (title, ASCII slug, rich text markup, nested Matrix entries), the skip on a second run, the German front-end page; the page *About us* (text around the nested callout, table cell, link label, the German callout is an entry of its own and a translation with overwrite reuses it), the category, the global set (text and link label) and the image (title and alternative text); and the Commando Center: the public ping (200 and 400) and the `installed` and `check` reports received by the stand-in (`SUPERTEXT_REPORT_URL`), with the plugin, Craft version and callback URL and never the key.
 
-CI (`.github/workflows/ci.yml`) on every push and pull request: **test** (PHP 8.2, 8.3, 8.4 and 8.5: lint and PHPUnit), **phpstan** (see *Code quality and security checks*) and **demo** (builds `demo/Dockerfile`, runs `tests/demo-check.sh`).
+CI (`.github/workflows/ci.yml`) on every push and pull request: **test** (PHP 8.3, 8.4 and 8.5: lint and PHPUnit), **phpstan** (see *Code quality and security checks*) and **demo** (builds `demo/Dockerfile`, runs `tests/demo-check.sh`).
 
 ## Demo (Railway)
 
@@ -464,7 +464,7 @@ Dependabot opens weekly pull requests (minor and patch updates grouped). Major u
 
 `.github/workflows/dependabot-merge.yml` merges a minor or patch package update by itself once every other check on its pull request has passed (it waits up to 85 minutes and leaves the pull request alone if a check fails). GitHub Actions updates and majors stay for a person: the workflow's built-in token can't merge changes to workflow files, and a major needs a decision. Merges by the workflow don't start CI on `main`; the weekly health check looks at `main`.
 
-- `phpunit/phpunit` >=12: PHPUnit 12 and later need PHP 8.3+; the plugin supports PHP 8.2 (CI tests 8.2).
+- `phpunit/phpunit` >=13: PHPUnit 13 and later need PHP 8.4+; the plugin supports PHP 8.3 (CI tests 8.3).
 
 Remove a rule when the plugin's minimum version (PHP, CMS) moves up far enough.
 
@@ -480,7 +480,7 @@ Keep the CHANGELOG format: Craft's Plugin Store reads it.
 Planned: submit the package to Packagist and the Craft Plugin Store.
 ## Conventions
 
-- PSR-12, PHP 8.2, strict types in new code; keep `src/api/` free of Craft classes.
+- PSR-12, PHP 8.3, strict types in new code; keep `src/api/` free of Craft classes.
 - User-visible strings through `Craft::t('supertext-translation', …)` (or `|t('supertext-translation')` in Twig) with German, French and Italian in `src/translations/{de,fr,it}/supertext-translation.php`; new or changed strings need all three in the same commit. Strings used by the JavaScript are listed in `TranslateAsset::MESSAGES`. Formal address (Sie, vous, Lei) and Craft's own terms (*Eintrag/Website*, *entrée/site*, *articolo/sito*).
 - The API client (`src/api/`, no Craft classes, built on the bundled SDK) throws `SupertextException` with an English message and a `reason` (e.g. `limit_exceeded`); `helpers/Messages::of()` maps the reason to a translated string. A new reason needs a `match` arm there and its strings.
 - Keep the three docs in `docs/` current with every change (see `CLAUDE.md`).

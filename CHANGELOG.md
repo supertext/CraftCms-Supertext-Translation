@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Removed: support for PHP 8.2 (end of life on 2026-12-31). The plugin needs PHP 8.3 or later.
+- The demo's Composer packages are updated (Craft CMS 5.12.8 with the latest patch releases of its libraries).
 - Supertext SDK 0.8.3 bundled (no change in behaviour for Craft).
 - Changed: in the Supertext box, **Order expert review** uses the languages ticked under **Into** at the top of the box (one choice for AI translation and the review) instead of its own list.
 - Fixed: with **Optimise your review** ticked and no briefing yet, the box and the bulk dialog showed the price from before (for example for fewer languages) after other choices changed. They now show the new price right away.

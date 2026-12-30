@@ -22,7 +22,7 @@ We accept changes as pull requests against `main`:
    vendor/bin/phpunit
    vendor/bin/phpstan analyse
    ```
-4. Open the pull request with a short description of what changes and why. CI (PHPUnit on PHP 8.2–8.5, PHPStan, the demo check, Semgrep, actionlint and zizmor) must pass.
+4. Open the pull request with a short description of what changes and why. CI (PHPUnit on PHP 8.3–8.5, PHPStan, the demo check, Semgrep, actionlint and zizmor) must pass.
 
 A maintainer reviews every pull request from outside Supertext before it's merged.
 
@@ -31,7 +31,7 @@ A maintainer reviews every pull request from outside Supertext before it's merge
 - **Tests:** new functionality and bug fixes come with tests in the automated test suite: unit tests in `tests/unit/`, and for behaviour in the control panel checks in `tests/demo-check.sh` or `tests/e2e/live.mjs`. A pull request that adds functionality without tests isn't merged.
 - **Documentation:** a change to behaviour, settings or installation updates [docs/INSTALLATION.md](docs/INSTALLATION.md), [docs/USER_GUIDE.md](docs/USER_GUIDE.md) and [docs/DEVELOPER.md](docs/DEVELOPER.md) in the same pull request, and gets an entry under *Unreleased* in [CHANGELOG.md](CHANGELOG.md).
 - **UI languages:** new or changed strings in the plugin's UI need German, French and Italian in `src/translations/{de,fr,it}/` (formal address).
-- **Code style:** PSR-12, PHP 8.2, strict types in new code, no new PHPStan findings (level 5). Details under [Conventions](docs/DEVELOPER.md#conventions).
+- **Code style:** PSR-12, PHP 8.3, strict types in new code, no new PHPStan findings (level 5). Details under [Conventions](docs/DEVELOPER.md#conventions).
 - **Bundled libraries:** don't edit `lib/supertext-sdk` or `lib/supertext-plugin-health`; they are copies of Supertext's SDK and Plugin Health (see [docs/DEVELOPER.md](docs/DEVELOPER.md)).
 - **No secrets:** never commit API keys or passwords.
 

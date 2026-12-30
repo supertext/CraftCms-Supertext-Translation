@@ -11,13 +11,13 @@
     "docs": "https://github.com/supertext/CraftCms-Supertext-Translation/tree/main#supertext-translation-for-craft-cms"
   },
   "require": {
-    "php": "^8.2",
+    "php": "^8.3",
     "craftcms/cms": "^5.0"
   },
   "require-dev": {
     "craftcms/phpstan": "dev-main",
     "phpstan/phpstan": "^2.1",
-    "phpunit/phpunit": "^11.5"
+    "phpunit/phpunit": "^12.5"
   },
   "autoload": {
     "psr-4": {
